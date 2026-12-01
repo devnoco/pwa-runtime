@@ -1,0 +1,94 @@
+name: Bug report
+description: Something in pwa-runtime, its manager or the browser extension doesn't work as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Korean or English are both fine.
+        **Security problems** must not be reported here; please use [private vulnerability reporting](https://github.com/devnoco/pwa-runtime/security/advisories/new) instead.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What went wrong, and what did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. pwa-runtime install --url https://...
+        2. Open the app from the Start menu
+        3. ...
+    validations:
+      required: true
+
+  - type: input
+    id: site
+    attributes:
+      label: Site URL
+      description: The web app's address, if it is public. Remove anything private from it.
+      placeholder: https://example.com/
+
+  - type: dropdown
+    id: how
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Installed app window
+        - Manager window
+        - Command line (pwa-runtime ...)
+        - Browser extension (Edge)
+        - Browser extension (Chrome)
+        - setup / self-update
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: pwa-runtime version
+      description: Output of `pwa-runtime --version`
+      placeholder: pwa-runtime 0.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: "For example: Windows 11 24H2 (Settings > System > About)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `pwa-runtime doctor`
+      description: Shows the WebView2 version and how the extension host is registered.
+      render: text
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Relevant lines from `%LOCALAPPDATA%\pwa-runtime\logs\hub.log` (app windows, manager)
+        or `%LOCALAPPDATA%\pwa-runtime\native-host\host.log` (browser extension).
+        URL query strings are already removed from these logs, but check for anything else private before pasting.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and this hasn't been reported yet.
+          required: true
+        - label: This is not a security vulnerability (those go to private vulnerability reporting).
+          required: true
