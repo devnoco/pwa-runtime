@@ -3,7 +3,7 @@
     "message": "PWA Runtime 설치 도우미"
   },
   "extDescription": {
-    "message": "지금 보고 있는 웹 앱(PWA)을 브라우저 없이 실행되는 Windows 앱으로 설치합니다."
+    "message": "보고 있는 웹 앱(PWA)을 Windows 앱으로 설치해요. 시작 메뉴에서 브라우저와 따로 열려요."
   },
   "actionTitle": {
     "message": "데스크톱 앱으로 설치"

@@ -16,7 +16,10 @@ Text and answers for the Chrome Web Store and Microsoft Edge Add-ons submissions
 | Support | https://github.com/devnoco/pwa-runtime/issues |
 | Privacy policy | https://github.com/devnoco/pwa-runtime/blob/main/PRIVACY.md |
 | Icon | `extension/icons/icon-128.png` |
-| Screenshots (1280×800) | `extension/store/screenshots/*.png` |
+| Screenshots (1280×800) | `extension/store/screenshots/*-en.png` (English listing), `*-ko.png` (Korean listing) |
+| Small promo tile (440×280) | `extension/store/promo/small-tile-en.png` (Korean: `small-tile-ko.png`) |
+
+All images are 24-bit PNG without alpha, as the stores require.
 
 ## Detailed description (English)
 
@@ -55,7 +58,7 @@ Host permissions: none. Remote code: **No**, all code is in the package.
 
 ## Privacy practices (data use)
 
-- Data collected: declare **Web history** (the address and title of the tab the user clicks the button on). It is used only to install that site, is sent only to the local PWA Runtime program, and never leaves the computer through the extension.
+- Data collected: declare **Web history** (the address and title of the tab the user clicks the button on) and **Website content** (the page's manifest link and title, read to check that it is an installable web app). Both are used only to install that site, are sent only to the local PWA Runtime program, and never leave the computer through the extension.
 - Certify: not sold to third parties; not used or transferred for purposes unrelated to the single purpose; not used to determine creditworthiness or for lending.
 
 ## Notes for reviewers
@@ -73,6 +76,13 @@ This extension needs the PWA Runtime program on the same Windows PC.
 Remove it with: pwa-runtime setup --uninstall --purge-apps
 ```
 
-## After the first upload
+## Store extension IDs
 
-Each store assigns an extension ID. Add both IDs to the native messaging host's default allowed list (`crates/installer/src/setup.rs`), release the runtime, and only then submit the extension for review, so that step 2 above works for the reviewer.
+Each store assigns its own extension ID. The runtime allows them by default (`STORE_EXTENSION_IDS` in `crates/installer/src/setup.rs`), next to the development ID:
+
+| Store | Extension ID |
+|---|---|
+| Chrome Web Store | `pcmfiffemkedkkpblcnkdcbcohlopaik` |
+| Microsoft Edge Add-ons | `oncmhfcadikmogbnifcnofdkkoliaglh` |
+
+A new store listing needs its ID added there and a runtime release before the extension is submitted for review, so that step 2 above works for the reviewer.
