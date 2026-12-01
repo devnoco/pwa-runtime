@@ -58,8 +58,22 @@ fn create_manager_shortcut(launcher: &Path) -> Result<PathBuf> {
     Ok(lnk)
 }
 
+/// Extension IDs assigned by the browser stores. They are allowed by default next to the development ID.
+pub const STORE_EXTENSION_IDS: &[&str] = &[
+    "oncmhfcadikmogbnifcnofdkkoliaglh", // Microsoft Edge Add-ons
+    "pcmfiffemkedkkpblcnkdcbcohlopaik", // Chrome Web Store
+];
+
 pub fn default_extension_id() -> &'static str {
     DEFAULT_EXTENSION_ID.trim()
+}
+
+/// The development ID and every store ID: what setup allows unless told otherwise.
+pub fn default_extension_ids() -> Vec<String> {
+    std::iter::once(default_extension_id())
+        .chain(STORE_EXTENSION_IDS.iter().copied())
+        .map(String::from)
+        .collect()
 }
 
 #[derive(Debug, Default)]
@@ -323,5 +337,18 @@ mod tests {
     #[test]
     fn embedded_extension_id_is_valid() {
         assert!(native_host::is_valid_extension_id(default_extension_id()));
+    }
+
+    #[test]
+    fn store_ids_are_valid_and_distinct() {
+        let ids = default_extension_ids();
+        assert!(
+            ids.iter().all(|id| native_host::is_valid_extension_id(id)),
+            "{ids:?}"
+        );
+        let mut unique = ids.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(unique.len(), ids.len(), "duplicate id in {ids:?}");
     }
 }

@@ -127,7 +127,7 @@ enum Command {
         /// Don't add to PATH
         #[arg(long)]
         no_path: bool,
-        /// Extension IDs to allow (repeatable, default: the development ID)
+        /// Extension IDs to allow (repeatable, default: the development and store IDs)
         #[arg(long = "extension-id")]
         extension_ids: Vec<String>,
         /// Skip the confirmation
@@ -200,7 +200,7 @@ fn main() -> Result<()> {
                 return Ok(());
             }
             let ids = if extension_ids.is_empty() {
-                vec![setup::default_extension_id().to_string()]
+                setup::default_extension_ids()
             } else {
                 extension_ids
             };

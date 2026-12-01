@@ -221,6 +221,42 @@ pub fn register_many(host_exe: &Path, extension_ids: &[String]) -> Result<PathBu
     Ok(manifest_path)
 }
 
+/// Adds any of `wanted` that the existing registration does not allow yet. Does nothing if the host is not
+/// registered. Self-update replaces the executables without running setup again, so this is how extension IDs
+/// added in a newer version (such as a new store ID) reach runtimes that were installed earlier.
+/// The host path recorded at registration is kept. Returns true if the registration changed.
+pub fn add_missing_ids(wanted: &[String]) -> Result<bool> {
+    let Ok(current) = load_allowed_ids() else {
+        return Ok(false);
+    };
+    let Some(merged) = with_missing(&current, wanted) else {
+        return Ok(false);
+    };
+    let recorded = std::fs::read_to_string(host_manifest_path()?)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .and_then(|manifest| manifest["path"].as_str().map(PathBuf::from));
+    let host_exe = match recorded {
+        Some(path) => path,
+        None => registry::bin_dir()?.join(HOST_EXE),
+    };
+    register_many(&host_exe, &merged)?;
+    log::info!("native host now allows {} extension id(s)", merged.len());
+    Ok(true)
+}
+
+/// `current` plus the valid IDs of `wanted` it lacks, or `None` if nothing is missing.
+fn with_missing(current: &[String], wanted: &[String]) -> Option<Vec<String>> {
+    let missing: Vec<&String> = wanted
+        .iter()
+        .filter(|id| is_valid_extension_id(id) && !current.contains(id))
+        .collect();
+    if missing.is_empty() {
+        return None;
+    }
+    Some(current.iter().chain(missing).cloned().collect())
+}
+
 pub fn unregister() -> Result<()> {
     for (_, base) in BROWSERS {
         winreg::delete_tree(&format!(r"{base}\{HOST_NAME}"))?;
@@ -269,6 +305,24 @@ mod tests {
         fn open_manager(&self) -> Result<()> {
             Ok(())
         }
+    }
+
+    #[test]
+    fn missing_ids_are_added_once_and_order_is_kept() {
+        let dev = "fhdffkpnnpckbeekkbdlpmailindddgm".to_string();
+        let edge = "oncmhfcadikmogbnifcnofdkkoliaglh".to_string();
+        let wanted = vec![dev.clone(), edge.clone()];
+        assert_eq!(
+            with_missing(std::slice::from_ref(&dev), &wanted),
+            Some(vec![dev.clone(), edge.clone()])
+        );
+        assert_eq!(
+            with_missing(&wanted, &wanted),
+            None,
+            "nothing missing, nothing rewritten"
+        );
+        let invalid = vec!["not-an-id".to_string()];
+        assert_eq!(with_missing(std::slice::from_ref(&dev), &invalid), None);
     }
 
     #[test]

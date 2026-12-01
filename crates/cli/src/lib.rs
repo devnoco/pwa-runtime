@@ -33,6 +33,12 @@ fn serve(request: HubRequest, start: HubStart) -> Result<()> {
             info!("starting hub");
             installer::self_update::remove_old_binaries();
             installer::profile_removal::finish_pending();
+            // A self-updated runtime keeps the host registration from its first setup; allow new store IDs.
+            if let Err(e) =
+                installer::native_host::add_missing_ids(&installer::setup::default_extension_ids())
+            {
+                log::warn!("could not update the native host registration: {e:#}");
+            }
             let resolver: AppResolver = Box::new(|id| {
                 let config = installer::app_config(&registry::load(id)?)?;
                 installer::update::spawn_check_if_due(id);
