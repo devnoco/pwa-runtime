@@ -10,6 +10,14 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Added
+
+- A privacy policy ([PRIVACY.md](PRIVACY.md)) describing exactly what the runtime and the extension send, and where.
+
+### Changed
+
+- When PWA Runtime is not installed, the browser extension explains it and offers a button that opens the download page.
+
 ## [0.1.0] - 2026-12-01
 
 First public release.

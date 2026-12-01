@@ -12,7 +12,7 @@
     "message": "확인 중"
   },
   "hostMissing": {
-    "message": "설치 관리자가 연결되지 않았어요"
+    "message": "이 PC에 PWA Runtime이 설치되어 있지 않아요. 내려받아 압축을 풀고 pwa-runtime setup을 실행한 뒤 다시 시도해 주세요."
   },
   "open": {
     "message": "열기"
@@ -55,5 +55,8 @@
   },
   "desktopShortcut": {
     "message": "바탕 화면에도 바로가기 만들기"
+  },
+  "downloadRuntime": {
+    "message": "PWA Runtime 내려받기"
   }
 }

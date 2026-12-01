@@ -6,9 +6,14 @@ import { applyStaticText, t } from "./i18n.js";
 import { createCheckbox } from "./checkbox.js";
 import { prefersDesktopShortcut, rememberDesktopShortcut } from "./preferences.js";
 
+const RUNTIME_DOWNLOAD = "https://github.com/devnoco/pwa-runtime/releases/latest";
+
 function showError(error) {
   if (error instanceof HostUnavailableError) {
-    showMessage(t("hostMissing"), { tone: "error", code: "pwa-runtime setup" });
+    // Usually the extension came from a store and PWA Runtime isn't on this PC yet: say where to get it.
+    showActions(t("hostMissing"), [
+      { label: t("downloadRuntime"), onClick: () => chrome.tabs.create({ url: RUNTIME_DOWNLOAD }) },
+    ]);
   } else {
     showMessage(error.message, { tone: "error" });
   }

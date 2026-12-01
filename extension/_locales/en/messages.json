@@ -12,7 +12,7 @@
     "message": "Checking"
   },
   "hostMissing": {
-    "message": "The installer isn't connected"
+    "message": "PWA Runtime isn't installed on this PC. Download it, extract it and run pwa-runtime setup, then try again."
   },
   "open": {
     "message": "Open"
@@ -55,5 +55,8 @@
   },
   "desktopShortcut": {
     "message": "Also add a desktop shortcut"
+  },
+  "downloadRuntime": {
+    "message": "Download PWA Runtime"
   }
 }
