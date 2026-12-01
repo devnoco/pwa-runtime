@@ -88,7 +88,7 @@ App data for `run`: `%LOCALAPPDATA%\pwa-runtime\dev\<app-id>\webview2` (separate
 
 Apps run untrusted web content, so the runtime limits what a page can do: start URLs must be https (plain http only for `localhost`), top-level navigation is limited to http(s), new windows open in your default browser, and manifests and icons are fetched over https only. The browser extension can only ask to install a URL; the native host re-downloads the manifest itself and installs only after you confirm in a Windows dialog.
 
-To report a vulnerability, see [SECURITY.md](SECURITY.md).
+To report a vulnerability, see [SECURITY.md](SECURITY.md). What the runtime and the extension send, and where, is described in [PRIVACY.md](PRIVACY.md).
 
 ## Development
 

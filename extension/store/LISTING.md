@@ -1,0 +1,78 @@
+# Store listing
+
+[한국어](LISTING.ko.md)
+
+Text and answers for the Chrome Web Store and Microsoft Edge Add-ons submissions. Upload `dist\pwa-runtime-extension-<version>-store.zip` (made by `scripts/package.ps1`; it has no `key`, so each store assigns its own extension ID).
+
+## Basics
+
+| Field | Value |
+|---|---|
+| Name | PWA Runtime Installer (from `_locales`, Korean: PWA Runtime 설치 도우미) |
+| Summary (max 132 chars) | Install the web app (PWA) you're viewing as a Windows app that runs without the browser. |
+| Category | Chrome: Tools · Edge: Productivity |
+| Languages | English (default), Korean |
+| Homepage | https://github.com/devnoco/pwa-runtime |
+| Support | https://github.com/devnoco/pwa-runtime/issues |
+| Privacy policy | https://github.com/devnoco/pwa-runtime/blob/main/PRIVACY.md |
+| Icon | `extension/icons/icon-128.png` |
+| Screenshots (1280×800) | `extension/store/screenshots/*.png` |
+
+## Detailed description (English)
+
+```
+Turn the web app you're looking at into a real Windows app.
+
+PWA Runtime Installer adds a button to your toolbar. On a site that is a Progressive Web App, click it and choose "Install as desktop app". The app then opens in its own window from the Start menu, separate from your browser, with its own sign-ins and data.
+
+The apps run in PWA Runtime, a small open-source program for Windows that uses the WebView2 engine already built into Windows. Minimized apps release their memory and wake up again when you open them.
+
+Requires PWA Runtime on the same PC. If it isn't installed, the extension tells you how:
+https://github.com/devnoco/pwa-runtime/releases/latest
+
+Private by design:
+• Works only when you click the button, and only on that tab.
+• Sends the page address (without query string) to PWA Runtime on your own computer, nothing to any server.
+• Every install is confirmed by you in a Windows dialog.
+• No account, no analytics, no tracking. Open source: https://github.com/devnoco/pwa-runtime
+```
+
+## Single purpose
+
+```
+Install the Progressive Web App open in the current tab as a standalone Windows app, by handing its address to the PWA Runtime program installed on the user's computer.
+```
+
+## Permission justifications
+
+| Permission | Justification |
+|---|---|
+| `activeTab` | When the user clicks the toolbar button, the extension reads the address, title and icon of that one tab to show which site will be installed. It has no access to any other tab or site. |
+| `scripting` | Injects a small read-only function into the clicked tab to read the page's `<link rel="manifest">` address and title, which is how it knows whether the page is an installable web app. It never changes the page. |
+| `nativeMessaging` | Sends the page address to the PWA Runtime program on the user's computer (host `com.pwa_runtime.host`), which downloads the manifest itself and installs the app after the user confirms in a Windows dialog. This is the extension's only purpose. |
+
+Host permissions: none. Remote code: **No**, all code is in the package.
+
+## Privacy practices (data use)
+
+- Data collected: declare **Web history** (the address and title of the tab the user clicks the button on). It is used only to install that site, is sent only to the local PWA Runtime program, and never leaves the computer through the extension.
+- Certify: not sold to third parties; not used or transferred for purposes unrelated to the single purpose; not used to determine creditworthiness or for lending.
+
+## Notes for reviewers
+
+```
+This extension needs the PWA Runtime program on the same Windows PC.
+
+1. Download pwa-runtime-<version>-win-x64.zip from https://github.com/devnoco/pwa-runtime/releases/latest and extract it.
+2. In that folder run:  .\pwa-runtime.exe setup   (per-user, no admin rights)
+   setup registers the native messaging host for this extension's store ID.
+3. Open https://memo.devnoco.com/ (an installable PWA) and click the extension button.
+4. Click "Install as desktop app" and confirm the Windows dialog. The app appears in the Start menu and opens in its own window.
+5. Without step 2, the popup shows how to install PWA Runtime instead.
+
+Remove it with: pwa-runtime setup --uninstall --purge-apps
+```
+
+## After the first upload
+
+Each store assigns an extension ID. Add both IDs to the native messaging host's default allowed list (`crates/installer/src/setup.rs`), release the runtime, and only then submit the extension for review, so that step 2 above works for the reviewer.

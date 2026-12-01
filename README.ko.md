@@ -88,7 +88,7 @@ pwa-runtime self-update           # 확인 후 받아서 설치
 
 앱은 신뢰할 수 없는 웹 콘텐츠를 실행하므로 런타임이 페이지가 할 수 있는 일을 제한한다. 시작 URL은 https만(평문 http는 `localhost`만), 최상위 탐색은 http(s)만, 새 창은 기본 브라우저로, manifest와 아이콘은 https로만 받는다. 브라우저 확장은 URL 설치 요청만 보낼 수 있고, 호스트가 manifest를 직접 다시 받아 Windows 확인 창에서 승인을 받은 뒤에만 설치한다.
 
-취약점 신고는 [SECURITY.md](SECURITY.md)를 참고.
+취약점 신고는 [SECURITY.md](SECURITY.md)를 참고. 런타임과 확장이 무엇을 어디로 보내는지는 [PRIVACY.ko.md](PRIVACY.ko.md)에 정리되어 있다.
 
 ## 개발
 
