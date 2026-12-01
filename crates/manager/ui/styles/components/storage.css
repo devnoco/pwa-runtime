@@ -1,0 +1,58 @@
+.storage {
+  padding: var(--inset);
+}
+
+.storage__total {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.storage__bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 14px 0 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-strong);
+}
+
+.storage__segment {
+  height: 100%;
+}
+
+.storage__rows li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 14px;
+}
+
+.storage__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.storage__label {
+  flex: 1;
+  color: var(--ink-sub);
+}
+
+.storage__size {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.storage__cleanup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}

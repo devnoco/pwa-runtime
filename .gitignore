@@ -1,0 +1,31 @@
+# Build output
+/target/
+/dist/
+
+# Private notes and pre-release history (not shared)
+/.local/
+
+# Logs, environment
+*.log
+.env
+.env.*
+
+# Keys and certificates (the release signing key lives outside the repo: %USERPROFILE%\.pwa-runtime-release)
+*.key
+*.pem
+*.pfx
+*.p12
+
+# Extension tooling (node)
+node_modules/
+
+# Editors, OS
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Personal Claude Code settings
+.claude/settings.local.json

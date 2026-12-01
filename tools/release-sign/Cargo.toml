@@ -1,0 +1,14 @@
+[package]
+name = "release-sign"
+version = "0.1.0"
+description = "Signs pwa-runtime release archives (maintainers only)"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+base64 = "0.23.1"
+ed25519-dalek = "3.0.0"
+getrandom = "0.4.3"

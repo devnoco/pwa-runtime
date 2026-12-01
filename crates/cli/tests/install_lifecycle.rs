@@ -1,0 +1,242 @@
+//! Install, uninstall and reinstall through the real `pwa-runtime` executable.
+//!
+//! Each test runs the CLI with `LOCALAPPDATA` and `APPDATA` pointed at its own temporary folder and
+//! serves the web app from a tiny HTTP server on 127.0.0.1, so nothing on the machine is touched.
+//! Only exit codes and files are checked, so the tests pass whatever the display language is.
+
+use std::collections::HashMap;
+use std::io::{BufRead, BufReader, Write};
+use std::net::{TcpListener, TcpStream};
+use std::os::windows::fs::OpenOptionsExt;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+use std::sync::{Arc, Mutex};
+
+const APP_ID: &str = "127.0.0.1";
+
+/// A one-app web site whose manifest name can be changed between steps.
+struct Site {
+    base: String,
+    files: Arc<Mutex<HashMap<String, String>>>,
+}
+
+impl Site {
+    fn start(name: &str) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!(
+            "http://127.0.0.1:{}/app/",
+            listener.local_addr().unwrap().port()
+        );
+        let files = Arc::new(Mutex::new(HashMap::new()));
+        let shared = Arc::clone(&files);
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                serve(stream, &shared);
+            }
+        });
+        let site = Self { base, files };
+        site.put("/app/", r#"<link rel="manifest" href="m.json">"#);
+        site.set_name(name);
+        site
+    }
+
+    fn put(&self, path: &str, body: &str) {
+        self.files.lock().unwrap().insert(path.into(), body.into());
+    }
+
+    fn set_name(&self, name: &str) {
+        self.put("/app/m.json", &format!(r#"{{"name": "{name}"}}"#));
+    }
+}
+
+fn serve(stream: TcpStream, files: &Mutex<HashMap<String, String>>) {
+    let mut reader = BufReader::new(stream.try_clone().unwrap());
+    let mut request = String::new();
+    if reader.read_line(&mut request).is_err() {
+        return;
+    }
+    loop {
+        let mut header = String::new();
+        if reader.read_line(&mut header).unwrap_or(0) <= 2 {
+            break;
+        }
+    }
+    let path = request.split_whitespace().nth(1).unwrap_or("/");
+    let path = path.split('?').next().unwrap_or(path);
+    let (status, body) = match files.lock().unwrap().get(path) {
+        Some(body) => ("200 OK", body.clone()),
+        None => ("404 Not Found", String::new()),
+    };
+    let mut stream = stream;
+    let _ = write!(
+        stream,
+        "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+}
+
+/// A throwaway user profile for the CLI.
+struct Profile {
+    dir: PathBuf,
+}
+
+impl Profile {
+    fn new(tag: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("pwa-rt-cli-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("Local")).unwrap();
+        std::fs::create_dir_all(dir.join("Roaming")).unwrap();
+        Self { dir }
+    }
+
+    fn cli(&self, args: &[&str]) -> Output {
+        Command::new(env!("CARGO_BIN_EXE_pwa-runtime"))
+            .args(args)
+            .env("LOCALAPPDATA", self.dir.join("Local"))
+            .env("APPDATA", self.dir.join("Roaming"))
+            .output()
+            .unwrap()
+    }
+
+    fn ok(&self, args: &[&str]) -> Output {
+        let out = self.cli(args);
+        assert!(
+            out.status.success(),
+            "{args:?} failed:\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        out
+    }
+
+    fn app_dir(&self) -> PathBuf {
+        self.dir.join(r"Local\pwa-runtime\apps").join(APP_ID)
+    }
+
+    fn profile_dir(&self) -> PathBuf {
+        self.dir
+            .join(r"Local\pwa-runtime\engine\webview2\EBWebView")
+            .join(format!("WV2Profile_{APP_ID}"))
+    }
+
+    fn shortcuts(&self) -> Vec<PathBuf> {
+        let dir = self
+            .dir
+            .join(r"Roaming\Microsoft\Windows\Start Menu\Programs");
+        std::fs::read_dir(dir)
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|p| p.extension().is_some_and(|x| x == "lnk"))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+}
+
+impl Drop for Profile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// Opens a file with no sharing, the way another program holding it would.
+fn hold(path: &Path) -> std::fs::File {
+    std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(path)
+        .unwrap()
+}
+
+#[test]
+fn reinstall_waits_until_deleted_data_is_gone() {
+    let (site, p) = (Site::start("Alpha"), Profile::new("old-data"));
+    p.ok(&["install", "--url", &site.base, "--yes"]);
+    std::fs::create_dir_all(p.profile_dir()).unwrap();
+    let old = p.profile_dir().join("old-data.txt");
+    std::fs::write(&old, "old").unwrap();
+
+    let held = hold(&old);
+    p.ok(&["uninstall", APP_ID, "--purge-data", "--yes"]);
+    let refused = p.cli(&["install", "--url", &site.base, "--yes"]);
+    assert!(
+        !refused.status.success(),
+        "must not reuse data that is still being deleted"
+    );
+    assert!(!p.app_dir().join("app.json").exists());
+
+    drop(held);
+    p.ok(&["install", "--url", &site.base, "--yes"]);
+    assert!(
+        !old.exists(),
+        "the old data is gone before the new install uses the profile"
+    );
+}
+
+#[test]
+fn a_shortcut_that_cannot_be_deleted_keeps_the_app_installed() {
+    let (site, p) = (Site::start("Alpha"), Profile::new("held-link"));
+    p.ok(&["install", "--url", &site.base, "--yes"]);
+    let links = p.shortcuts();
+    assert_eq!(links.len(), 1);
+
+    let held = hold(&links[0]);
+    assert!(!p.cli(&["uninstall", APP_ID, "--yes"]).status.success());
+    assert!(
+        p.app_dir().join("app.json").exists(),
+        "kept so the uninstall can be retried"
+    );
+
+    drop(held);
+    p.ok(&["uninstall", APP_ID, "--yes"]);
+    assert!(p.shortcuts().is_empty());
+    assert!(!p.app_dir().join("app.json").exists());
+}
+
+#[test]
+fn reinstalling_drops_updates_found_for_the_old_registration() {
+    let (site, p) = (Site::start("Alpha"), Profile::new("stale-update"));
+    p.ok(&["install", "--url", &site.base, "--yes"]);
+    site.set_name("Beta");
+    p.ok(&["update", APP_ID, "--check"]);
+    assert!(
+        p.app_dir().join("update.json").exists(),
+        "the rename is waiting"
+    );
+
+    site.set_name("Gamma");
+    p.ok(&["install", "--url", &site.base, "--replace", "--yes"]);
+    assert!(!p.app_dir().join("update.json").exists());
+    assert!(!p.app_dir().join("icon.next.ico").exists());
+}
+
+#[test]
+fn a_damaged_registration_is_shown_and_can_be_repaired() {
+    let (site, p) = (Site::start("Alpha"), Profile::new("damaged"));
+    p.ok(&["install", "--url", &site.base, "--yes"]);
+    std::fs::write(p.app_dir().join("app.json"), "{ not json").unwrap();
+
+    let listed = p.cli(&["list"]);
+    assert!(
+        !listed.status.success(),
+        "a damaged registration is an error, not an empty list"
+    );
+    assert!(String::from_utf8_lossy(&listed.stdout).contains(APP_ID));
+
+    p.ok(&[
+        "install",
+        "--url",
+        &site.base,
+        "--app-id",
+        APP_ID,
+        "--replace",
+        "--yes",
+    ]);
+    p.ok(&["list"]);
+    assert_eq!(
+        p.shortcuts().len(),
+        1,
+        "the existing shortcut was taken over, not duplicated"
+    );
+}

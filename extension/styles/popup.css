@@ -1,0 +1,82 @@
+body {
+  width: 320px;
+}
+
+.site {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 20px 0;
+}
+
+.site__icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.site__title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+}
+
+.site__origin {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.result {
+  padding: 16px 20px 20px;
+}
+
+.message {
+  font-size: 15px;
+  color: var(--ink-sub);
+}
+
+.message--ok {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.message--error {
+  color: var(--danger);
+}
+
+.message code {
+  display: block;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-strong);
+  color: var(--ink);
+  font-size: 13px;
+  user-select: all;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.footer {
+  padding: 0 20px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.footer__link {
+  width: 100%;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--mute);
+  text-align: left;
+}
+
+.footer__link:hover {
+  color: var(--ink);
+}

@@ -1,0 +1,26 @@
+.btn {
+  flex: 1;
+  height: 52px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  transition: transform 0.2s var(--ease), filter 0.2s var(--ease);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn--solid {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn--outline {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(0.96);
+}

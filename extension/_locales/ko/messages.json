@@ -1,0 +1,59 @@
+{
+  "extName": {
+    "message": "PWA Runtime 설치 도우미"
+  },
+  "extDescription": {
+    "message": "지금 보고 있는 웹 앱(PWA)을 브라우저 없이 실행되는 Windows 앱으로 설치합니다."
+  },
+  "actionTitle": {
+    "message": "데스크톱 앱으로 설치"
+  },
+  "checking": {
+    "message": "확인 중"
+  },
+  "hostMissing": {
+    "message": "설치 관리자가 연결되지 않았어요"
+  },
+  "open": {
+    "message": "열기"
+  },
+  "approveInDialog": {
+    "message": "확인 창에서 승인해 주세요"
+  },
+  "cancelled": {
+    "message": "취소했어요"
+  },
+  "installed": {
+    "message": "설치했어요"
+  },
+  "alreadyInstalled": {
+    "message": "이미 설치돼 있어요"
+  },
+  "installAsApp": {
+    "message": "앱으로 설치"
+  },
+  "tabUnavailable": {
+    "message": "이 탭은 확인할 수 없어요"
+  },
+  "httpsOnly": {
+    "message": "https 페이지만 설치할 수 있어요"
+  },
+  "notPwa": {
+    "message": "설치할 수 있는 웹 앱이 아니에요"
+  },
+  "notInstallable": {
+    "message": "이 주소는 설치할 수 없어요"
+  },
+  "isInstalled": {
+    "message": "설치돼 있어요"
+  },
+  "noReply": {
+    "message": "응답이 없어요"
+  },
+  "manageApps": {
+    "message": "설치한 앱 관리"
+  },
+  "desktopShortcut": {
+    "message": "바탕 화면에도 바로가기 만들기"
+  }
+}

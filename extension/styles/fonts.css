@@ -1,0 +1,11 @@
+/* Prefer an installed Pretendard; otherwise use the bundled subset of the 2,350 KS X 1001 Hangul syllables (fonts/subset-hangul.txt). */
+@font-face {
+  font-family: "Pretendard Variable";
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src:
+    local("Pretendard Variable"),
+    local("Pretendard"),
+    url("../fonts/PretendardVariable-subset.woff2") format("woff2-variations");
+}

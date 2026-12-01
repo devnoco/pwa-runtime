@@ -1,0 +1,20 @@
+[package]
+name = "pwa-runtime"
+version = "0.1.0"
+description = "Run PWAs as standalone Windows apps on WebView2 (CLI, launcher, browser bridge)"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4", features = ["derive"] }
+env_logger = "0.11.12"
+log = "0.4.35"
+pwa-runtime-core = { version = "0.1.0", path = "../runtime" }
+pwa-runtime-installer = { version = "0.1.0", path = "../installer" }
+pwa-runtime-manager = { version = "0.1.0", path = "../manager" }
+
+[build-dependencies]
+winresource = "0.1.34"

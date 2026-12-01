@@ -1,0 +1,18 @@
+[package]
+name = "pwa-runtime-core"
+version = "0.1.0"
+description = "App windows, lifecycle (idle/hibernate) and navigation policy for pwa-runtime"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+log = "0.4.35"
+open = "5.4.5"
+serde_json = "1.0.154"
+tao = "0.38"
+url = "2.5.9"
+windows = { version = "0.62", features = ["Win32_UI_Shell", "Win32_UI_Shell_PropertiesSystem", "Win32_Storage_EnhancedStorage", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_WindowsAndMessaging", "Win32_System_DataExchange", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_Security", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_Globalization"] }
+wry = "0.58"

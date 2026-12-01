@@ -1,0 +1,46 @@
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 12px;
+  text-align: left;
+  font-size: 14px;
+  color: var(--ink-sub);
+}
+
+.check__mark {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  display: grid;
+  place-items: center;
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.check__mark::after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  border: 2px solid #fff;
+  border-top: 0;
+  border-right: 0;
+  transform: translateY(-1px) rotate(-45deg) scale(0);
+  transition: transform 0.2s var(--ease);
+}
+
+.check[aria-checked="true"] .check__mark {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.check[aria-checked="true"] .check__mark::after {
+  transform: translateY(-1px) rotate(-45deg) scale(1);
+}
+
+.check__text {
+  flex: 1;
+}

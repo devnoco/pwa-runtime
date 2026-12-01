@@ -1,0 +1,116 @@
+# pwa-runtime
+
+[English](README.md)
+
+PWA를 브라우저와 독립된 Windows 앱처럼 실행하는 경량 런타임.
+
+- 엔진: Windows에 기본 탑재된 **WebView2** (앱마다 독립 프로필, 브라우저 확장 없음)
+- **수명 주기 관리**: 창을 최소화하면 메모리를 낮추고(Idle), 일정 시간이 지나면 WebView2 프로세스를 모두 내린다(Hibernated). 다시 열면 재로드한다.
+- 창 제목에 항상 앱 출처를 표시한다.
+- (선택) Edge/Chrome 확장 버튼으로 보고 있는 사이트를 설치한다. 설치 전에 Windows 확인 창을 띄운다.
+
+## 요구 사항
+
+- Windows 10/11 + WebView2 Runtime (Windows 11 기본 포함)
+- 빌드: Rust (MSVC 툴체인), Visual Studio Build Tools (C++ x64 도구 + Windows SDK)
+
+## 설치
+
+설치에는 Rust가 필요 없다.
+
+1. [최신 릴리스](https://github.com/devnoco/pwa-runtime/releases/latest)에서 `pwa-runtime-<버전>-win-x64.zip`을 받는다.
+2. 압축을 풀고 그 폴더에서 PowerShell을 열어 실행한다.
+   ```powershell
+   .\pwa-runtime.exe setup        # 사용자 단위 설치 (관리자 권한 불필요)
+   ```
+3. 새 터미널을 열고 앱을 설치한다.
+   ```powershell
+   pwa-runtime install --url https://memo.devnoco.com/
+   ```
+
+제거는 설정 > 앱 > 설치된 앱 > PWA Runtime에서 하거나 `pwa-runtime setup --uninstall`을 실행한다(`--purge-apps`를 붙이면 앱 데이터까지 지운다).
+
+`setup`이 하는 일: `%LOCALAPPDATA%\pwa-runtime\bin` 배치, 사용자 PATH 추가, 브라우저 확장 호스트 등록(Edge/Chrome),
+"설치된 앱" 등록, WebView2 런타임 확인. 확장 프로그램은 [`extension/README.md`](extension/README.md) 참고.
+
+## 사용법
+
+소스에서 빌드하는 경우([요구 사항](#요구-사항) 참고):
+
+```powershell
+cargo build --release
+.\target\release\pwa-runtime.exe doctor
+.\target\release\pwa-runtime.exe inspect --url https://memo.devnoco.com/
+.\target\release\pwa-runtime.exe run --url https://memo.devnoco.com/ --hibernate-after 30
+```
+
+### 설치형 사용 (시작 메뉴)
+
+```powershell
+.\target\release\pwa-runtime.exe install --url https://memo.devnoco.com/   # 확인 후 설치 (--desktop: 바탕화면 바로가기)
+pwa-runtime list
+pwa-runtime info memo.devnoco.com
+pwa-runtime launch memo.devnoco.com          # 콘솔에서 실행(로그 출력)
+pwa-runtime update                           # 설치한 앱의 이름, 아이콘이 바뀌었는지 보고 확인 후 반영 (--check: 보기만)
+pwa-runtime manager                          # 관리 화면
+pwa-runtime sleep                            # 최소화한 앱의 메모리를 지금 비움 (열면 다시 불러옴)
+pwa-runtime uninstall memo.devnoco.com       # 등록/바로가기만 삭제, 사용자 데이터 유지
+pwa-runtime uninstall memo.devnoco.com --purge-data   # 사용자 데이터까지 삭제 (되돌릴 수 없음)
+```
+
+- 설치 시 실행 파일이 `%LOCALAPPDATA%\pwa-runtime\bin`에 복사되고, 바로가기는 그 안의 `pwa-launch.exe <app-id>`(콘솔 없는 GUI 실행 파일)를 가리킨다.
+- 앱 폴더: `%LOCALAPPDATA%\pwa-runtime\apps\<app-id>\`: `app.json`(등록 정보), `icon.ico`, `update.json`(업데이트 확인 기록). 사용자 데이터는 공유 엔진 폴더 `engine\webview2\EBWebView\WV2Profile_<app-id>`에 있다.
+- 앱을 열거나 관리 화면을 열 때 하루에 한 번 manifest를 확인한다. 이름이나 아이콘이 바뀌었으면 관리 화면에 "업데이트"가 뜨고, 사용자가 확인해야 반영된다. 시작 주소와 앱 ID는 바뀌지 않는다.
+- 앱 ID는 사이트 호스트 이름에서 만든다. 같은 호스트의 두 앱(경로가 다르거나 `localhost` 포트만 다른 경우)은 ID 하나를 같이 쓴다.
+
+### 런타임 업데이트
+
+```powershell
+pwa-runtime self-update --check   # GitHub 최신 릴리스 확인만
+pwa-runtime self-update           # 확인 후 받아서 설치
+```
+
+- 관리 화면을 열 때 하루에 한 번 GitHub 최신 릴리스를 확인하고, 새 버전이 있으면 알림이 뜬다. 설치는 사용자가 눌러야 한다.
+- 받은 zip은 ed25519 서명이 맞아야 설치한다. 실행 파일은 `.old`로 옮겨 둔 뒤 바꾸고, 다음 실행 때 지운다. 이미 떠 있는 앱은 모두 닫았다가 다시 열면 새 버전으로 뜬다.
+
+### 개발용 직접 실행 옵션 (`run`)
+
+| 옵션 | 설명 |
+|---|---|
+| `--hibernate-after <초>` | 최소화 후 동면까지 대기 시간 (기본 30, 0이면 동면 안 함) |
+| `--app-id <id>` | 프로필 디렉터리 이름 (기본: 호스트 이름) |
+| `--browser-args <args>` | WebView2 추가 인자 (실험용) |
+| `--window-size <WxH>` | 초기 창 크기 (기본 1200x800) |
+
+`run`의 앱 데이터: `%LOCALAPPDATA%\pwa-runtime\dev\<app-id>\webview2` (설치한 앱과 따로 둔다)
+
+## 보안
+
+앱은 신뢰할 수 없는 웹 콘텐츠를 실행하므로 런타임이 페이지가 할 수 있는 일을 제한한다. 시작 URL은 https만(평문 http는 `localhost`만), 최상위 탐색은 http(s)만, 새 창은 기본 브라우저로, manifest와 아이콘은 https로만 받는다. 브라우저 확장은 URL 설치 요청만 보낼 수 있고, 호스트가 manifest를 직접 다시 받아 Windows 확인 창에서 승인을 받은 뒤에만 설치한다.
+
+취약점 신고는 [SECURITY.md](SECURITY.md)를 참고.
+
+## 개발
+
+```powershell
+cargo fmt --all
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+기여 방법은 [CONTRIBUTING.md](CONTRIBUTING.md), 변경 기록은 [CHANGELOG.md](CHANGELOG.md)를 참고.
+
+## 배포 (관리자)
+
+1. `crates/*/Cargo.toml`의 version을 올린다.
+2. `extension/manifest.json`의 version도 같은 값으로 올린다. 다르면 패키징이 멈춘다.
+3. `./scripts/package.ps1`: zip과 서명 파일(`.zip.sig`)을 `dist\`에 만든다. zip에는 라이선스 파일과 `THIRD_PARTY_LICENSES.txt`가 함께 들어가고, 마지막에 설치된 런타임이 신뢰하는 공개 키로 서명을 검사한다. 서명 비밀 키는 `%USERPROFILE%\.pwa-runtime-release\signing.key`에 있다(저장소 밖, 따로 백업). 키를 잃으면 설치된 런타임이 새 릴리스를 받지 못한다.
+4. GitHub 릴리스를 `v<version>` 태그로 만들고 `pwa-runtime-<version>-win-x64.zip`과 `.zip.sig`를 올린다.
+
+서명 키를 처음 만들 때만: `cargo run -p release-sign -- keygen crates/installer/src/release_public_key.in`
+
+## 라이선스
+
+[Apache License 2.0](LICENSE-APACHE) 또는 [MIT](LICENSE-MIT) 중 원하는 쪽을 골라 쓸 수 있다.
+
+따로 밝히지 않는 한, 이 프로젝트에 포함되도록 제출한 기여는 Apache-2.0에서 정의한 대로 추가 조건 없이 위 두 라이선스로 제공된다.

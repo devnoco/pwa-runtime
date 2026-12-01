@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PWA Runtime</title>
+<link rel="stylesheet" href="styles/fonts.css">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/reset.css">
+<link rel="stylesheet" href="styles/popup.css">
+<link rel="stylesheet" href="styles/button.css">
+<link rel="stylesheet" href="styles/checkbox.css">
+<script type="module" src="scripts/popup.js"></script>
+</head>
+<body>
+<section class="site">
+  <img class="site__icon" id="site-icon" alt="" hidden>
+  <div>
+    <h1 class="site__title" id="site-title" data-i18n="checking"></h1>
+    <p class="site__origin" id="site-origin"></p>
+  </div>
+</section>
+<section class="result" id="result" aria-live="polite"></section>
+<footer class="footer">
+  <button class="footer__link" id="manage" type="button" data-i18n="manageApps"></button>
+</footer>
+</body>
+</html>

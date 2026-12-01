@@ -1,0 +1,284 @@
+use std::collections::HashMap;
+
+use anyhow::{Context, Result, bail};
+use log::info;
+use pwa_runtime_installer::user_error::UserError;
+use pwa_runtime_installer::{self as installer, cleanup, registry, self_update, status, update};
+use serde_json::{Map, Value, json};
+
+use crate::disk_cache::DiskCache;
+use crate::runtime_updater::RuntimeUpdater;
+
+/// What the manager asks the hub to do.
+pub trait HubActions {
+    fn open_app(&self, app_id: &str);
+    fn sleep_idle(&self);
+}
+
+impl HubActions for pwa_runtime_core::HubControl {
+    fn open_app(&self, app_id: &str) {
+        pwa_runtime_core::HubControl::open_app(self, app_id);
+    }
+
+    fn sleep_idle(&self) {
+        pwa_runtime_core::HubControl::sleep_idle(self);
+    }
+}
+
+#[derive(Default)]
+pub struct Commands {
+    icons: HashMap<String, Option<String>>,
+    next_icons: HashMap<String, Option<String>>,
+    disk: DiskCache,
+    checked_updates: bool,
+    runtime: RuntimeUpdater,
+    /// Last seen open/closed state per app. Sizes are re-measured when it changes.
+    last_open: HashMap<String, bool>,
+}
+
+impl Commands {
+    pub fn handle(&mut self, body: &str, hub: &dyn HubActions) -> String {
+        let request: Value = serde_json::from_str(body).unwrap_or(Value::Null);
+        let id = request.get("id").cloned().unwrap_or(Value::Null);
+        let mut reply = match self.dispatch(&request, hub) {
+            Ok(Value::Object(fields)) => fields,
+            Ok(_) => Map::new(),
+            Err(e) => {
+                let mut fields = Map::from_iter([("error".into(), json!(format!("{e:#}")))]);
+                if let Some(user) = e.downcast_ref::<UserError>() {
+                    fields.insert("code".into(), json!(user.code()));
+                }
+                fields
+            }
+        };
+        reply.insert("ok".into(), json!(!reply.contains_key("error")));
+        reply.insert("id".into(), id);
+        Value::Object(reply).to_string()
+    }
+
+    fn dispatch(&mut self, request: &Value, hub: &dyn HubActions) -> Result<Value> {
+        match request.get("cmd").and_then(Value::as_str).unwrap_or("") {
+            "overview" => self.overview(),
+            "open" => {
+                let id = installed_app(request)?;
+                hub.open_app(&id);
+                info!("[manager] open {id}");
+                Ok(json!({}))
+            }
+            "sleepIdle" => {
+                hub.sleep_idle();
+                Ok(json!({ "sent": true }))
+            }
+            "uninstall" => self.uninstall(&installed_app(request)?, flag(request, "purge")),
+            "applyUpdate" => self.apply_update(&installed_app(request)?),
+            "updateRuntime" => {
+                self.runtime.start()?;
+                Ok(json!({}))
+            }
+            "cleanup" => self.changes_disk(clean(flag(request, "cache"))),
+            "" => bail!("bad request"),
+            other => bail!("unknown command: {other}"),
+        }
+    }
+
+    fn changes_disk(&mut self, result: Result<Value>) -> Result<Value> {
+        self.disk.invalidate();
+        result
+    }
+
+    fn overview(&mut self) -> Result<Value> {
+        // Sizes are measured off the UI thread; until the first result arrives the UI shows them as pending.
+        let measured = self.disk.get();
+        let sizes_ready = measured.is_some();
+        let usage = measured.unwrap_or_default();
+        let overview = status::overview(&usage)?;
+        let mut changed = false;
+        for app in &overview.apps {
+            let open = app.state != "closed";
+            changed |= !usage.covers(&app.id)
+                || matches!(self.last_open.insert(app.id.clone(), open), Some(was) if was != open);
+        }
+        if changed && sizes_ready {
+            self.disk.refresh_soon();
+        }
+        if !cfg!(test) && !std::mem::replace(&mut self.checked_updates, true) {
+            for app in &overview.apps {
+                update::spawn_check_if_due(&app.id);
+            }
+            self_update::spawn_check_if_due();
+        }
+        let mut icons = Map::new();
+        let mut next_icons = Map::new();
+        for app in &overview.apps {
+            let icon = self
+                .icons
+                .entry(app.id.clone())
+                .or_insert_with(|| status::icon_data_url(&app.id, 56));
+            if let Some(url) = icon {
+                icons.insert(app.id.clone(), json!(url));
+            }
+            if !app.update.as_ref().is_some_and(|u| u.icon) {
+                self.next_icons.remove(&app.id);
+                continue;
+            }
+            let next = self.next_icons.entry(app.id.clone()).or_insert_with(|| {
+                let path = update::next_icon_path(&app.id).ok()?;
+                status::image_data_url(&path, 56)
+            });
+            if let Some(url) = next {
+                next_icons.insert(app.id.clone(), json!(url));
+            }
+        }
+        let mut data = serde_json::to_value(&overview)?;
+        data["icons"] = Value::Object(icons);
+        data["nextIcons"] = Value::Object(next_icons);
+        data["runtime"] = self.runtime.status();
+        data["cleanable"] = serde_json::to_value(usage.cleanable)?;
+        data["sizesReady"] = json!(sizes_ready);
+        // Registrations that cannot be read are left out of `apps`; list them so the user can repair them.
+        let damaged: Vec<Value> = registry::damaged()?
+            .into_iter()
+            .map(|(id, _)| json!({ "id": id }))
+            .collect();
+        data["damaged"] = Value::Array(damaged);
+        Ok(json!({ "data": data }))
+    }
+
+    fn apply_update(&mut self, id: &str) -> Result<Value> {
+        let applied = update::apply(id)?;
+        self.icons.remove(id);
+        self.next_icons.remove(id);
+        Ok(json!({ "applied": applied }))
+    }
+
+    fn uninstall(&mut self, id: &str, purge: bool) -> Result<Value> {
+        installer::uninstall(id, purge)?;
+        self.icons.remove(id);
+        self.disk.invalidate();
+        info!("[manager] uninstalled {id} (purge={purge})");
+        Ok(json!({}))
+    }
+}
+
+fn installed_app(request: &Value) -> Result<String> {
+    let id = request
+        .get("appId")
+        .and_then(Value::as_str)
+        .context("missing appId")?;
+    registry::validate_id(id)?;
+    if !registry::exists(id)? {
+        return Err(UserError::NotInstalled(id.to_string()).into());
+    }
+    Ok(id.to_string())
+}
+
+fn flag(request: &Value, key: &str) -> bool {
+    request.get(key).and_then(Value::as_bool).unwrap_or(false)
+}
+
+fn clean(cache: bool) -> Result<Value> {
+    if !cache {
+        return Err(UserError::NothingSelected.into());
+    }
+    let freed = cleanup::run(cleanup::Plan { cache })?;
+    info!("[manager] cleanup {freed:?}");
+    Ok(json!({ "freed": freed }))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+
+    use super::*;
+
+    #[derive(Default)]
+    struct FakeHub {
+        calls: RefCell<Vec<String>>,
+    }
+
+    impl HubActions for FakeHub {
+        fn open_app(&self, app_id: &str) {
+            self.calls.borrow_mut().push(format!("open {app_id}"));
+        }
+        fn sleep_idle(&self) {
+            self.calls.borrow_mut().push("sleep".into());
+        }
+    }
+
+    fn reply(commands: &mut Commands, hub: &FakeHub, body: &str) -> Value {
+        serde_json::from_str(&commands.handle(body, hub)).unwrap()
+    }
+
+    #[test]
+    fn rejects_bad_requests() {
+        let (mut c, hub) = (Commands::default(), FakeHub::default());
+        assert_eq!(reply(&mut c, &hub, "not json")["ok"], false);
+        let r = reply(&mut c, &hub, r#"{"id":1,"cmd":"rm"}"#);
+        assert_eq!((r["id"].clone(), r["ok"].clone()), (json!(1), json!(false)));
+        assert_eq!(
+            reply(&mut c, &hub, r#"{"id":2,"cmd":"open","appId":"../x"}"#)["ok"],
+            false
+        );
+        let r = reply(
+            &mut c,
+            &hub,
+            r#"{"id":3,"cmd":"uninstall","appId":"not.installed.example"}"#,
+        );
+        assert_eq!(r["code"], "not_installed");
+        let r = reply(&mut c, &hub, r#"{"id":4,"cmd":"cleanup"}"#);
+        assert_eq!(r["code"], "nothing_selected");
+        assert!(
+            hub.calls.borrow().is_empty(),
+            "rejected requests must not reach the hub"
+        );
+    }
+
+    #[test]
+    fn sleep_goes_to_the_hub() {
+        let (mut c, hub) = (Commands::default(), FakeHub::default());
+        assert_eq!(
+            reply(&mut c, &hub, r#"{"id":5,"cmd":"sleepIdle"}"#)["ok"],
+            true
+        );
+        assert_eq!(*hub.calls.borrow(), vec!["sleep".to_string()]);
+    }
+
+    #[test]
+    fn overview_reply_shape() {
+        let r = reply(
+            &mut Commands::default(),
+            &FakeHub::default(),
+            r#"{"id":7,"cmd":"overview"}"#,
+        );
+        assert_eq!(r["id"], 7);
+        assert_eq!(r["ok"], true);
+        assert!(r["data"]["apps"].is_array());
+        assert!(r["data"]["icons"].is_object());
+        assert!(r["data"]["nextIcons"].is_object());
+        assert_eq!(r["data"]["runtime"]["progress"]["phase"], "idle");
+        assert!(r["data"]["cleanable"]["cacheBytes"].is_u64());
+        assert!(r["data"]["damaged"].is_array());
+    }
+
+    #[test]
+    fn sizes_are_measured_off_the_calling_thread() {
+        let (mut c, hub) = (Commands::default(), FakeHub::default());
+        let first = reply(&mut c, &hub, r#"{"id":1,"cmd":"overview"}"#);
+        assert_eq!(
+            first["data"]["sizesReady"], false,
+            "the first reply must not wait for a disk scan"
+        );
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        loop {
+            let r = reply(&mut c, &hub, r#"{"id":2,"cmd":"overview"}"#);
+            if r["data"]["sizesReady"] == true {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "background measurement never finished"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+}

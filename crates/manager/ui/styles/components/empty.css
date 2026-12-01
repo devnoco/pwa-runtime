@@ -1,0 +1,15 @@
+.empty {
+  padding: 40px var(--inset);
+  text-align: center;
+}
+
+.empty__title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.empty__desc {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--mute);
+}

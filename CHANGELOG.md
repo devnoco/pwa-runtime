@@ -1,0 +1,36 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+<!--
+Add one line per user-visible change under a heading: Added, Changed, Deprecated, Removed, Fixed or Security.
+Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
+-->
+
+## [0.1.0] - 2026-12-01
+
+First public release.
+
+### Added
+
+- Run a PWA in its own WebView2 window with a separate profile per app. The window title always shows the app's origin, and the title bar follows the page's `theme-color` on Windows 11.
+- Lifecycle management: minimized apps first lower their memory use, then shut down their WebView2 processes and reload when opened again.
+- Install, update and uninstall apps from the command line (`pwa-runtime install`, `update`, `uninstall`) with Start menu and optional desktop shortcuts.
+- Manager window to open, update and remove apps, see their storage use and clear caches.
+- App updates: a daily manifest check offers name and icon changes, which are applied only after you confirm.
+- Edge and Chrome extension that installs the site you are viewing, after you confirm in a Windows dialog.
+- Per-user setup (`pwa-runtime setup`, no admin rights) with an "Installed apps" entry, and signed self-update from GitHub releases.
+- Korean and English user interface.
+
+### Security
+
+- Start URLs must be https (plain http only for local development), and manifests and icons are fetched over https only.
+- The browser extension can only ask to install a URL; the runtime downloads and checks the manifest itself before asking you.
+- Releases are verified with an ed25519 signature before self-update installs them.
+- URLs in logs and error messages never include query strings, which can carry tokens.
+
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/devnoco/pwa-runtime/releases/tag/v0.1.0

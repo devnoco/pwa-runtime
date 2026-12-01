@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:">
+<title>PWA Runtime</title>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17171c" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="styles/fonts.css">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/reset.css">
+<link rel="stylesheet" href="styles/layout.css">
+<link rel="stylesheet" href="styles/components/button.css">
+<link rel="stylesheet" href="styles/components/badge.css">
+<link rel="stylesheet" href="styles/components/checkbox.css">
+<link rel="stylesheet" href="styles/components/app-list.css">
+<link rel="stylesheet" href="styles/components/storage.css">
+<link rel="stylesheet" href="styles/components/sheet.css">
+<link rel="stylesheet" href="styles/components/toast.css">
+<link rel="stylesheet" href="styles/components/empty.css">
+<link rel="stylesheet" href="styles/components/notice.css">
+<link rel="stylesheet" href="styles/components/update.css">
+<script type="module" src="scripts/main.js"></script>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1 class="page-header__title" data-i18n="page.title"></h1>
+    <p class="page-header__summary" id="summary"></p>
+  </header>
+  <section class="card" id="app-list" data-i18n-label="list.label"></section>
+  <section class="notice" id="damaged-notice" aria-live="polite" hidden></section>
+<section class="notice" id="memory-notice" aria-live="polite" hidden></section>
+  <section class="notice" id="runtime-notice" aria-live="polite" hidden></section>
+  <section id="storage-section" hidden>
+    <h2 class="section__title" data-i18n="storage.title"></h2>
+    <div class="card storage" id="storage"></div>
+  </section>
+</main>
+</body>
+</html>
