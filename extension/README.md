@@ -8,7 +8,7 @@ it only passes the install request to the local installer (a native messaging ho
 ## How it works
 1. Clicking the toolbar button reads the current tab's title and `<link rel="manifest">`. With the `activeTab` permission, it can only access the tab you clicked in.
 2. It asks the host for `status` to see whether the app is already installed. Pages without a manifest get an install button only from runtime 0.2.0 or later (`websites: true` in `status`).
-3. Clicking "Install as desktop app" sends `install` to the host. The only value sent is **the page URL with its query and hash removed**.
+3. Clicking "Install as app" sends `install` to the host. The only value sent is **the page URL with its query and hash removed**.
 4. The host downloads and validates the page and its manifest itself, and installs only after you click "Yes" in a **Windows confirmation dialog**.
 
 ## Permissions

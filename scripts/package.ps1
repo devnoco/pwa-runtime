@@ -53,8 +53,8 @@ Requirements: Windows 10/11 (x64) and the WebView2 Runtime (included in Windows 
    ``````
    - Places the executables in %LOCALAPPDATA%\pwa-runtime\bin and adds that folder to PATH.
    - Registers the browser extension host and adds PWA Runtime to "Settings > Apps > Installed apps".
-2. (Optional) Browser extension: open edge://extensions or chrome://extensions, turn on Developer mode, choose "Load unpacked" and select the extension folder.
-3. Install an app: extension button > "Install as desktop app", or in a new terminal:
+2. (Optional) Browser extension: add PWA Runtime Installer from the Chrome Web Store (https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik). To use the copy in this zip instead, open edge://extensions or chrome://extensions, turn on Developer mode, choose "Load unpacked" and select the extension folder.
+3. Install an app: extension button > "Install as app", or in a new terminal:
    ``````
    pwa-runtime install --url https://example.com/
    ``````
@@ -76,8 +76,8 @@ Uninstall: "Settings > Apps > Installed apps > PWA Runtime > Uninstall", or ``pw
    ``````
    - 실행 파일을 %LOCALAPPDATA%\pwa-runtime\bin에 배치하고 PATH에 추가합니다.
    - 브라우저 확장용 호스트를 등록하고, "설정 > 앱 > 설치된 앱"에 PWA Runtime을 등록합니다.
-2. (선택) 브라우저 확장: edge://extensions 또는 chrome://extensions에서 개발자 모드를 켜고, "압축 풀린 확장 로드"로 extension 폴더를 선택합니다.
-3. 앱 설치: 확장 버튼 > "데스크톱 앱으로 설치", 또는 새 터미널에서
+2. (선택) 브라우저 확장: Chrome 웹 스토어(https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik)에서 PWA Runtime 설치 도우미를 추가합니다. 이 zip에 든 확장을 쓰려면 edge://extensions 또는 chrome://extensions에서 개발자 모드를 켜고, "압축 풀린 확장 로드"로 extension 폴더를 선택합니다.
+3. 앱 설치: 확장 버튼 > "앱으로 설치", 또는 새 터미널에서
    ``````
    pwa-runtime install --url https://example.com/
    ``````
