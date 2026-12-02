@@ -14,6 +14,7 @@ Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTI
 
 - Install any https website, not just web apps with a manifest. A site without a manifest opens at the address you gave, takes its name from the page (`application-name`, `og:site_name` or the title) and its icon from the page's icon links or `/favicon.ico`. The install confirmation says when this is the case.
 - The browser extension offers to install pages without a manifest too. With an older runtime it explains that updating PWA Runtime adds this.
+- Alt+Left and Alt+Right, and the mouse's back and forward buttons, go back and forward in app windows (F5 and Ctrl+R already reloaded). Apps that use these keys themselves keep them.
 
 ### Changed
 

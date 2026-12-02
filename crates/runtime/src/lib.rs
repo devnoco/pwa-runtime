@@ -15,6 +15,7 @@
 //! - Hibernated: this window's WebView is released. When every window is hibernated, all WebView2 processes exit.
 
 mod activity;
+mod history_keys;
 pub mod hub;
 pub mod locale;
 pub mod panel;
@@ -216,6 +217,7 @@ impl AppWindow {
             })
             .with_initialization_script(theme_color::SCRIPT)
             .with_initialization_script(activity::SCRIPT)
+            .with_initialization_script(history_keys::SCRIPT)
             .with_ipc_handler(move |request| {
                 // Only short messages from the app's own origin are handled: theme-color and capture state.
                 let body = request.body();
