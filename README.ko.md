@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-PWA를 브라우저와 독립된 Windows 앱처럼 실행하는 경량 런타임.
+웹사이트와 PWA를 브라우저와 독립된 Windows 앱처럼 실행하는 경량 런타임. 웹 앱 manifest가 없는 사이트도 페이지 제목과 아이콘으로 설치할 수 있다.
 
 - 엔진: Windows에 기본 탑재된 **WebView2** (앱마다 독립 프로필, 브라우저 확장 없음)
 - **수명 주기 관리**: 창을 최소화하면 메모리를 낮추고(Idle), 일정 시간이 지나면 WebView2 프로세스를 모두 내린다(Hibernated). 다시 열면 재로드한다. 소리 재생, 카메라·마이크·화면 공유, 파일 다운로드 중인 앱은 끝날 때까지 깨어 있다.
@@ -61,7 +61,7 @@ pwa-runtime uninstall memo.devnoco.com --purge-data   # 사용자 데이터까�
 
 - 설치 시 실행 파일이 `%LOCALAPPDATA%\pwa-runtime\bin`에 복사되고, 바로가기는 그 안의 `pwa-launch.exe <app-id>`(콘솔 없는 GUI 실행 파일)를 가리킨다.
 - 앱 폴더: `%LOCALAPPDATA%\pwa-runtime\apps\<app-id>\`: `app.json`(등록 정보), `icon.ico`, `update.json`(업데이트 확인 기록). 사용자 데이터는 공유 엔진 폴더 `engine\webview2\EBWebView\WV2Profile_<app-id>`에 있다.
-- 앱을 열거나 관리 화면을 열 때 하루에 한 번 manifest를 확인한다. 이름이나 아이콘이 바뀌었으면 관리 화면에 "업데이트"가 뜨고, 사용자가 확인해야 반영된다. 시작 주소와 앱 ID는 바뀌지 않는다.
+- 앱을 열거나 관리 화면을 열 때 하루에 한 번 manifest를 확인한다. 이름이나 아이콘이 바뀌었으면 관리 화면에 "업데이트"가 뜨고, 사용자가 확인해야 반영된다. 시작 주소와 앱 ID는 바뀌지 않는다. manifest 없이 설치한 웹사이트는 확인하지 않는다.
 - 앱 ID는 사이트 호스트 이름에서 만든다. 같은 호스트의 두 앱(경로가 다르거나 `localhost` 포트만 다른 경우)은 ID 하나를 같이 쓴다.
 
 ### 런타임 업데이트
@@ -87,7 +87,7 @@ pwa-runtime self-update           # 확인 후 받아서 설치
 
 ## 보안
 
-앱은 신뢰할 수 없는 웹 콘텐츠를 실행하므로 런타임이 페이지가 할 수 있는 일을 제한한다. 시작 URL은 https만(평문 http는 `localhost`만), 최상위 탐색은 http(s)만, 새 창은 기본 브라우저로, manifest와 아이콘은 https로만 받는다. 브라우저 확장은 URL 설치 요청만 보낼 수 있고, 호스트가 manifest를 직접 다시 받아 Windows 확인 창에서 승인을 받은 뒤에만 설치한다.
+앱은 신뢰할 수 없는 웹 콘텐츠를 실행하므로 런타임이 페이지가 할 수 있는 일을 제한한다. 시작 URL은 https만(평문 http는 `localhost`만), 최상위 탐색은 http(s)만, 새 창은 기본 브라우저로, manifest와 아이콘은 https로만 받는다. 브라우저 확장은 URL 설치 요청만 보낼 수 있고, 호스트가 페이지와 manifest를 직접 다시 받아 Windows 확인 창에서 승인을 받은 뒤에만 설치한다.
 
 취약점 신고는 [SECURITY.md](SECURITY.md)를 참고. 런타임과 확장이 무엇을 어디로 보내는지는 [PRIVACY.ko.md](PRIVACY.ko.md)에 정리되어 있다.
 

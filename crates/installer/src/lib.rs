@@ -98,11 +98,18 @@ pub fn install(info: &ManifestInfo, opts: &InstallOptions) -> Result<AppRecord> 
 
     deploy_binaries()?;
     let icon_path = registry::icon_path(&id)?;
-    match icon::choose(&info.icons) {
-        Some(icon) => icon::download_as_ico(icon, &icon_path)
+    match (&info.manifest_url, icon::choose(&info.icons)) {
+        // A manifest promises its icons, so a broken one is an error worth seeing.
+        (Some(_), Some(icon)) => icon::download_as_ico(icon, &icon_path)
             .with_context(|| format!("icon {}", redact_url(icon.src.as_str())))?,
-        None => {
-            warn!("no usable raster icon in manifest; shortcut will use the launcher icon");
+        // A website's icons are guesses (favicon.ico may not exist); use the first that works.
+        (None, Some(_)) => {
+            if icon::download_first_as_ico(&icon::candidates(&info.icons), &icon_path).is_none() {
+                warn!("no usable icon on the page; shortcut will use the launcher icon");
+            }
+        }
+        (_, None) => {
+            warn!("no usable raster icon; shortcut will use the launcher icon");
         }
     }
     let links = replace_shortcuts(

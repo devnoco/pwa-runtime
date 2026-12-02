@@ -101,11 +101,26 @@ pub fn spawn_check_if_due(id: &str) {
 /// Fetches the manifest now and compares it with the installed app. `None` if nothing changed.
 pub fn check(id: &str) -> Result<Option<Pending>> {
     let rec = registry::load(id)?;
+    // A website without a manifest has nothing that announces updates. Its page title often changes with
+    // what is on screen, so it is not taken as a rename either.
+    let Some(manifest_url) = rec.manifest_url.clone() else {
+        save_state(
+            id,
+            &State {
+                checked_at: now(),
+                pending: None,
+            },
+        )?;
+        return Ok(None);
+    };
     // The manifest recorded at install time is the one the app came from; the start page may not link it.
     // Only if that URL stops working, look for the manifest from the start page again.
-    let info = manifest::fetch_manifest_at(rec.start_url.clone(), rec.manifest_url.clone())
-        .or_else(|recorded| {
-            manifest::fetch_manifest(rec.start_url.as_str()).map_err(|_| recorded)
+    let info =
+        manifest::fetch_manifest_at(rec.start_url.clone(), manifest_url).or_else(|recorded| {
+            manifest::fetch_manifest(rec.start_url.as_str())
+                .ok()
+                .filter(|info| info.manifest_url.is_some())
+                .ok_or(recorded)
         })?;
     let name = (info.name != rec.name).then(|| info.name.clone());
 

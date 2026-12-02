@@ -68,13 +68,15 @@ async function main() {
 
   const page = await inspectPage(tab.id);
   showSite({ title: page.title || tab.title, origin: url.host, icon: tab.favIconUrl ?? page.icon });
-  if (!page.manifest) return showMessage(t("notPwa"));
 
   const pageUrl = withoutQuery(url);
   const status = await expectOk({ type: "status", url: pageUrl });
   if (!status.installable) return showMessage(t("notInstallable"));
   if (status.installed) return offerLaunch(status.appId, t("isInstalled"));
-  offerInstall(pageUrl);
+  if (page.manifest) return offerInstall(pageUrl);
+  // Runtimes before 0.2.0 install only pages with a manifest; they don't send `websites`.
+  if (!status.websites) return showMessage(t("websiteNeedsUpdate"));
+  offerInstall(pageUrl, t("installAsWebsite"));
 }
 
 async function openManager() {

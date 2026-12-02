@@ -15,7 +15,7 @@ The extension does nothing until you click its toolbar button. When you do:
 | What it reads | Why | Where it goes |
 |---|---|---|
 | The address, title and icon of the tab you clicked in (`activeTab`) | To show which site you are about to install | Shown in the popup only |
-| The page's `<link rel="manifest">` address and title (`scripting`) | To check whether the page is an installable web app | Shown in the popup only |
+| The page's `<link rel="manifest">` address and title (`scripting`) | To tell a web app from a plain website | Shown in the popup only |
 | The page address, **with query string and fragment removed** | To ask the local pwa-runtime program whether it can install the site, and to install it when you confirm | Sent to the pwa-runtime program on **your own computer** through native messaging (`nativeMessaging`). It never leaves your computer through the extension. |
 
 - The extension keeps one setting in the browser's local storage: whether you want a desktop shortcut too.

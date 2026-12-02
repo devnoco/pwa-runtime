@@ -9,7 +9,7 @@ Text and answers for the Chrome Web Store and Microsoft Edge Add-ons submissions
 | Field | Value |
 |---|---|
 | Name | PWA Runtime Installer (from `_locales`, Korean: PWA Runtime 설치 도우미) |
-| Summary (max 132 chars) | Install the web app (PWA) you're viewing as a Windows app that runs without the browser. |
+| Summary (max 132 chars) | Install the website or web app (PWA) you're viewing as a Windows app that runs without the browser. |
 | Category | Chrome: Tools · Edge: Productivity |
 | Languages | English (default), Korean |
 | Homepage | https://github.com/devnoco/pwa-runtime |
@@ -24,9 +24,9 @@ All images are 24-bit PNG without alpha, as the stores require.
 ## Detailed description (English)
 
 ```
-Turn the web app you're looking at into a real Windows app.
+Turn the site you're looking at into a real Windows app.
 
-PWA Runtime Installer adds a button to your toolbar. On a site that is a Progressive Web App, click it and choose "Install as desktop app". The app then opens in its own window from the Start menu, separate from your browser, with its own sign-ins and data.
+PWA Runtime Installer adds a button to your toolbar. On any https site, click it and choose "Install as app". Progressive Web Apps install with their own name and icon; other sites use the page's title and icon. The app then opens in its own window from the Start menu, separate from your browser, with its own sign-ins and data.
 
 The apps run in PWA Runtime, a small open-source program for Windows that uses the WebView2 engine already built into Windows. Minimized apps release their memory and wake up again when you open them.
 
@@ -43,7 +43,7 @@ Private by design:
 ## Single purpose
 
 ```
-Install the Progressive Web App open in the current tab as a standalone Windows app, by handing its address to the PWA Runtime program installed on the user's computer.
+Install the website or Progressive Web App open in the current tab as a standalone Windows app, by handing its address to the PWA Runtime program installed on the user's computer.
 ```
 
 ## Permission justifications
@@ -51,14 +51,14 @@ Install the Progressive Web App open in the current tab as a standalone Windows 
 | Permission | Justification |
 |---|---|
 | `activeTab` | When the user clicks the toolbar button, the extension reads the address, title and icon of that one tab to show which site will be installed. It has no access to any other tab or site. |
-| `scripting` | Injects a small read-only function into the clicked tab to read the page's `<link rel="manifest">` address and title, which is how it knows whether the page is an installable web app. It never changes the page. |
+| `scripting` | Injects a small read-only function into the clicked tab to read the page's `<link rel="manifest">` address and title, which is how it knows whether the page is a web app or a plain website. It never changes the page. |
 | `nativeMessaging` | Sends the page address to the PWA Runtime program on the user's computer (host `com.pwa_runtime.host`), which downloads the manifest itself and installs the app after the user confirms in a Windows dialog. This is the extension's only purpose. |
 
 Host permissions: none. Remote code: **No**, all code is in the package.
 
 ## Privacy practices (data use)
 
-- Data collected: declare **Web history** (the address and title of the tab the user clicks the button on) and **Website content** (the page's manifest link and title, read to check that it is an installable web app). Both are used only to install that site, are sent only to the local PWA Runtime program, and never leave the computer through the extension.
+- Data collected: declare **Web history** (the address and title of the tab the user clicks the button on) and **Website content** (the page's manifest link and title, read to tell a web app from a plain website). Both are used only to install that site, are sent only to the local PWA Runtime program, and never leave the computer through the extension.
 - Certify: not sold to third parties; not used or transferred for purposes unrelated to the single purpose; not used to determine creditworthiness or for lending.
 
 ## Notes for reviewers
@@ -70,7 +70,7 @@ This extension needs the PWA Runtime program on the same Windows PC.
 2. In that folder run:  .\pwa-runtime.exe setup   (per-user, no admin rights)
    setup registers the native messaging host for this extension's store ID.
 3. Open https://memo.devnoco.com/ (an installable PWA) and click the extension button.
-4. Click "Install as desktop app" and confirm the Windows dialog. The app appears in the Start menu and opens in its own window.
+4. Click "Install as app" and confirm the Windows dialog. The app appears in the Start menu and opens in its own window.
 5. Without step 2, the popup shows how to install PWA Runtime instead.
 
 Remove it with: pwa-runtime setup --uninstall --purge-apps

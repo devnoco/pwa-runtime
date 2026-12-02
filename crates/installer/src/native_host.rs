@@ -91,7 +91,9 @@ pub fn handle(msg: &Value, env: &dyn HostEnv) -> Value {
             };
             let id = pwa_runtime_core::AppOrigin::new(&page).app_id();
             let installed = registry::exists(&id).unwrap_or(false);
-            json!({ "ok": true, "installable": true, "installed": installed, "appId": id })
+            // `websites`: this runtime installs pages without a manifest too (0.2.0 and later).
+            // Older runtimes leave it out, and the extension then offers only web apps.
+            json!({ "ok": true, "installable": true, "installed": installed, "appId": id, "websites": true })
         }
         "install" => {
             let Some(url) = url else {
@@ -365,6 +367,15 @@ mod tests {
         assert_eq!(
             handle(&json!({"type": "status", "url": "file:///C:/"}), &env)["installable"],
             false
+        );
+        let status = handle(
+            &json!({"type": "status", "url": "https://websites.invalid/"}),
+            &env,
+        );
+        assert_eq!(status["installable"], true);
+        assert_eq!(
+            status["websites"], true,
+            "the extension offers pages without a manifest only to runtimes that install them"
         );
         assert_eq!(
             handle(

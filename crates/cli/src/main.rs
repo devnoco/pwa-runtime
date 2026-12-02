@@ -276,6 +276,9 @@ fn main() -> Result<()> {
             println!("{}", text::install_shortcuts(desktop));
             let origin = AppOrigin::new(&info.start_url).display();
             println!("{}", text::install_origin_notice(&origin));
+            if info.manifest_url.is_none() {
+                println!("{}", text::install_website_notice());
+            }
             if !yes && !confirm(&text::install_question(&info.name, &id))? {
                 println!("{}", text::cancelled());
                 return Ok(());
@@ -320,7 +323,10 @@ fn main() -> Result<()> {
             println!("name:            {}", a.name);
             println!("start_url:       {}", a.start_url);
             println!("scope:           {}", a.scope);
-            println!("manifest:        {}", a.manifest_url);
+            println!(
+                "manifest:        {}",
+                manifest_label(a.manifest_url.as_ref())
+            );
             println!("hibernate_after: {}s", a.hibernate_after_secs);
             let profile = registry::engine_profile_dir(&id)?;
             println!("engine profile:  {}", profile.display());
@@ -439,9 +445,14 @@ fn confirm(question: &str) -> Result<bool> {
     ))
 }
 
+/// The manifest URL, or a note that the app is a website without one.
+fn manifest_label(url: Option<&impl std::fmt::Display>) -> String {
+    url.map_or_else(|| "(none: website)".to_string(), ToString::to_string)
+}
+
 fn print_manifest(m: &ManifestInfo) {
     println!("page:        {}", m.page_url);
-    println!("manifest:    {}", m.manifest_url);
+    println!("manifest:    {}", manifest_label(m.manifest_url.as_ref()));
     println!("name:        {}", m.name);
     println!("short_name:  {}", m.short_name.as_deref().unwrap_or("-"));
     println!("id:          {}", m.id.as_deref().unwrap_or("-"));

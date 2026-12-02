@@ -12,20 +12,32 @@ use crate::manifest::{IconRef, MAX_ICON_BYTES, http_get_bytes};
 
 const ICO_SIZES: [u32; 6] = [16, 24, 32, 48, 64, 256];
 
-/// Picks the icon for shortcuts: the largest raster (PNG/JPEG/ICO) whose purpose includes "any".
-/// Maskable-only icons have wide padding and look small, so they are used only when there is no "any" icon. SVG is not supported.
+/// Picks the icon for shortcuts: the first of [`candidates`].
 pub fn choose(icons: &[IconRef]) -> Option<&IconRef> {
+    candidates(icons).into_iter().next()
+}
+
+/// Usable icons, best first: rasters (PNG/JPEG/ICO) whose purpose includes "any", largest first, then the rest.
+/// Maskable-only icons have wide padding and look small, so they come last. SVG is not supported.
+/// Icons of the same size keep the order the site listed them in.
+pub fn candidates(icons: &[IconRef]) -> Vec<&IconRef> {
     let raster = |i: &&IconRef| {
         let p = i.src.path().to_ascii_lowercase();
         !(i.mime.contains("svg") || p.ends_with(".svg"))
     };
-    let any = |i: &&IconRef| i.purpose.split_ascii_whitespace().any(|p| p == "any");
-    icons
-        .iter()
-        .filter(raster)
-        .filter(any)
-        .max_by_key(|i| i.max_size())
-        .or_else(|| icons.iter().filter(raster).max_by_key(|i| i.max_size()))
+    let any = |i: &IconRef| i.purpose.split_ascii_whitespace().any(|p| p == "any");
+    let mut usable: Vec<&IconRef> = icons.iter().filter(raster).collect();
+    usable.sort_by_key(|i| (!any(i), std::cmp::Reverse(i.max_size())));
+    usable
+}
+
+/// Tries each icon in turn and writes the first one that downloads and decodes. Returns the one used.
+pub fn download_first_as_ico<'a>(icons: &[&'a IconRef], dest: &Path) -> Option<&'a IconRef> {
+    icons.iter().copied().find(|icon| {
+        download_as_ico(icon, dest)
+            .inspect_err(|e| log::warn!("skipping icon {}: {e:#}", redact_url(icon.src.as_str())))
+            .is_ok()
+    })
 }
 
 pub fn download_as_ico(icon: &IconRef, dest: &Path) -> Result<()> {
@@ -99,6 +111,37 @@ mod tests {
         let only_maskable = vec![icon("https://a/m.png", "512x512", "maskable")];
         assert_eq!(choose(&only_maskable).unwrap().src.path(), "/m.png");
         assert!(choose(&[icon("https://a/i.svg", "any", "any")]).is_none());
+    }
+
+    #[test]
+    fn candidates_are_ordered_best_first() {
+        let icons = vec![
+            icon("https://a/declared.png", "", "any"),
+            icon("https://a/m512.png", "512x512", "maskable"),
+            icon("https://a/i32.png", "32x32", "any"),
+            icon("https://a/favicon.ico", "", "any"),
+        ];
+        let order: Vec<&str> = candidates(&icons).iter().map(|i| i.src.path()).collect();
+        assert_eq!(
+            order,
+            ["/i32.png", "/declared.png", "/favicon.ico", "/m512.png"],
+            "sized before unsized, declared before the favicon.ico guess, maskable last"
+        );
+    }
+
+    #[test]
+    fn the_first_icon_that_works_is_used() {
+        let dir = std::env::temp_dir().join(format!("pwa-rt-ico-first-{}", std::process::id()));
+        let dest = dir.join("icon.ico");
+        // Nothing listens on the discard port, so both downloads fail fast.
+        let broken = [
+            icon("http://127.0.0.1:9/a.png", "64x64", "any"),
+            icon("http://127.0.0.1:9/b.png", "32x32", "any"),
+        ];
+        let refs: Vec<&IconRef> = broken.iter().collect();
+        assert!(download_first_as_ico(&refs, &dest).is_none());
+        assert!(!dest.exists());
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

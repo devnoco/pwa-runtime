@@ -152,6 +152,13 @@ pub fn install_origin_notice(origin: &str) -> String {
     )
 }
 
+pub fn install_website_notice() -> String {
+    say!(
+        ko: "이 사이트에는 웹 앱 정보(manifest)가 없어서 페이지 제목과 아이콘으로 설치해요.",
+        en: "This site has no web app manifest, so it is installed with the page's title and icon.",
+    )
+}
+
 pub fn install_question(name: &str, id: &str) -> String {
     say!(ko: "{name} 앱(id: {id})을 설치할까요?", en: "Install {name} (id: {id})?")
 }

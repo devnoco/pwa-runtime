@@ -3,7 +3,7 @@
     "message": "PWA Runtime Installer"
   },
   "extDescription": {
-    "message": "Install the web app (PWA) you're viewing as a Windows app that runs without the browser."
+    "message": "Install the website or web app (PWA) you're viewing as a Windows app that runs without the browser."
   },
   "actionTitle": {
     "message": "Install as desktop app"
@@ -38,8 +38,11 @@
   "httpsOnly": {
     "message": "Only https pages can be installed"
   },
-  "notPwa": {
-    "message": "This page isn't an installable web app"
+  "websiteNeedsUpdate": {
+    "message": "This page isn't a web app. Update PWA Runtime to install any website."
+  },
+  "installAsWebsite": {
+    "message": "This site isn't a web app. It installs with its page title and icon."
   },
   "notInstallable": {
     "message": "This address can't be installed"

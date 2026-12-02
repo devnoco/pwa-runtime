@@ -212,6 +212,28 @@ fn reinstalling_drops_updates_found_for_the_old_registration() {
 }
 
 #[test]
+fn a_site_without_a_manifest_installs_as_a_website() {
+    let (site, p) = (Site::start("Alpha"), Profile::new("website"));
+    // No manifest and no favicon.ico (404): the install still succeeds with the launcher icon.
+    site.put(
+        "/app/",
+        "<title>Plain &amp; Simple</title><p>no manifest here</p>",
+    );
+    p.ok(&["install", "--url", &site.base, "--yes"]);
+    let record = std::fs::read_to_string(p.app_dir().join("app.json")).unwrap();
+    assert!(record.contains(r#""name": "Plain & Simple""#), "{record}");
+    assert!(record.contains(r#""manifest_url": null"#), "{record}");
+    assert_eq!(p.shortcuts().len(), 1);
+
+    // The title changing is not an update for a website.
+    site.put("/app/", "<title>Inbox (3)</title>");
+    p.ok(&["update", APP_ID, "--check"]);
+    let state = std::fs::read_to_string(p.app_dir().join("update.json")).unwrap();
+    assert!(state.contains(r#""pending": null"#), "{state}");
+    p.ok(&["uninstall", APP_ID, "--yes"]);
+}
+
+#[test]
 fn a_damaged_registration_is_shown_and_can_be_repaired() {
     let (site, p) = (Site::start("Alpha"), Profile::new("damaged"));
     p.ok(&["install", "--url", &site.base, "--yes"]);

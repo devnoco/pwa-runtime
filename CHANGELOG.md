@@ -10,6 +10,11 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Added
+
+- Install any https website, not just web apps with a manifest. A site without a manifest opens at the address you gave, takes its name from the page (`application-name`, `og:site_name` or the title) and its icon from the page's icon links or `/favicon.ico`. The install confirmation says when this is the case.
+- The browser extension offers to install pages without a manifest too. With an older runtime it explains that updating PWA Runtime adds this.
+
 ### Changed
 
 - Minimized apps no longer go to sleep while they play sound, use the camera, microphone or screen sharing, or download a file. They sleep once they have been quiet for the whole delay. This also applies to `pwa-runtime sleep` and the manager's sleep button.

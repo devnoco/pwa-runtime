@@ -2,7 +2,7 @@
 
 [한국어](README.ko.md)
 
-A lightweight runtime that runs Progressive Web Apps (PWAs) as standalone Windows apps, separate from your browser.
+A lightweight runtime that runs websites and Progressive Web Apps (PWAs) as standalone Windows apps, separate from your browser. Sites without a web app manifest install too, with the page's title and icon.
 
 - **Engine**: WebView2, which ships with Windows. Each app gets its own profile; no browser extensions run inside apps.
 - **Lifecycle management**: a minimized app first drops its memory use (Idle). After a while, all of its WebView2 processes are shut down (Hibernated). Opening it again reloads the page. Apps that are playing sound, using the camera, microphone or screen sharing, or downloading a file stay awake until they finish.
@@ -61,7 +61,7 @@ pwa-runtime uninstall memo.devnoco.com --purge-data   # also delete user data (c
 
 - Installing copies the binaries to `%LOCALAPPDATA%\pwa-runtime\bin`. Shortcuts point to `pwa-launch.exe <app-id>`, a GUI launcher with no console window.
 - Per-app folder: `%LOCALAPPDATA%\pwa-runtime\apps\<app-id>\` holds `app.json` (registration), `icon.ico` and `update.json` (last update check). User data lives in the shared engine folder, `engine\webview2\EBWebView\WV2Profile_<app-id>`.
-- Once a day, opening an app or the manager re-checks the app's manifest. If the name or icon changed, the manager shows an "Update" button, and nothing changes until you confirm. The start URL and app ID never change.
+- Once a day, opening an app or the manager re-checks the app's manifest. If the name or icon changed, the manager shows an "Update" button, and nothing changes until you confirm. The start URL and app ID never change. Websites installed without a manifest are not checked.
 - The app ID is derived from the site's host name. Two apps on the same host (for example different paths, or different `localhost` ports) share one ID.
 
 ### Runtime updates
@@ -87,7 +87,7 @@ App data for `run`: `%LOCALAPPDATA%\pwa-runtime\dev\<app-id>\webview2` (separate
 
 ## Security
 
-Apps run untrusted web content, so the runtime limits what a page can do: start URLs must be https (plain http only for `localhost`), top-level navigation is limited to http(s), new windows open in your default browser, and manifests and icons are fetched over https only. The browser extension can only ask to install a URL; the native host re-downloads the manifest itself and installs only after you confirm in a Windows dialog.
+Apps run untrusted web content, so the runtime limits what a page can do: start URLs must be https (plain http only for `localhost`), top-level navigation is limited to http(s), new windows open in your default browser, and manifests and icons are fetched over https only. The browser extension can only ask to install a URL; the native host re-downloads the page and its manifest itself and installs only after you confirm in a Windows dialog.
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md). What the runtime and the extension send, and where, is described in [PRIVACY.md](PRIVACY.md).
 

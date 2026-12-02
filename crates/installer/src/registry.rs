@@ -12,7 +12,9 @@ pub struct AppRecord {
     pub name: String,
     pub start_url: Url,
     pub scope: Url,
-    pub manifest_url: Url,
+    /// `None` for a website installed without a manifest.
+    #[serde(default)]
+    pub manifest_url: Option<Url>,
     /// Install time (Unix seconds)
     pub installed_at: u64,
     /// Seconds after minimizing before hibernating. 0 disables hibernation.

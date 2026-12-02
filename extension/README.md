@@ -2,14 +2,14 @@
 
 [한국어](README.ko.md)
 
-Installs the web app (PWA) you are looking at as a pwa-runtime app with one click. The extension never runs apps itself;
+Installs the website or web app (PWA) you are looking at as a pwa-runtime app with one click. The extension never runs apps itself;
 it only passes the install request to the local installer (a native messaging host).
 
 ## How it works
-1. Clicking the toolbar button checks whether the current tab has a `<link rel="manifest">`. With the `activeTab` permission, it can only access the tab you clicked in.
-2. It asks the host for `status` to see whether the app is already installed.
+1. Clicking the toolbar button reads the current tab's title and `<link rel="manifest">`. With the `activeTab` permission, it can only access the tab you clicked in.
+2. It asks the host for `status` to see whether the app is already installed. Pages without a manifest get an install button only from runtime 0.2.0 or later (`websites: true` in `status`).
 3. Clicking "Install as desktop app" sends `install` to the host. The only value sent is **the page URL with its query and hash removed**.
-4. The host downloads and validates the manifest itself, and installs only after you click "Yes" in a **Windows confirmation dialog**.
+4. The host downloads and validates the page and its manifest itself, and installs only after you click "Yes" in a **Windows confirmation dialog**.
 
 ## Permissions
 

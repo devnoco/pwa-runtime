@@ -3,7 +3,7 @@
     "message": "PWA Runtime 설치 도우미"
   },
   "extDescription": {
-    "message": "보고 있는 웹 앱(PWA)을 Windows 앱으로 설치해요. 시작 메뉴에서 브라우저와 따로 열려요."
+    "message": "보고 있는 사이트나 웹 앱(PWA)을 Windows 앱으로 설치해요. 시작 메뉴에서 브라우저와 따로 열려요."
   },
   "actionTitle": {
     "message": "데스크톱 앱으로 설치"
@@ -38,8 +38,11 @@
   "httpsOnly": {
     "message": "https 페이지만 설치할 수 있어요"
   },
-  "notPwa": {
-    "message": "설치할 수 있는 웹 앱이 아니에요"
+  "websiteNeedsUpdate": {
+    "message": "웹 앱이 아닌 페이지예요. PWA Runtime을 업데이트하면 일반 사이트도 설치할 수 있어요."
+  },
+  "installAsWebsite": {
+    "message": "웹 앱이 아닌 사이트예요. 페이지 제목과 아이콘으로 설치해요."
   },
   "notInstallable": {
     "message": "이 주소는 설치할 수 없어요"

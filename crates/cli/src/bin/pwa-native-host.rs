@@ -23,9 +23,17 @@ impl HostEnv for RealEnv {
         } else {
             pwa_runtime_core::locale::pick("시작 메뉴", "the Start menu")
         };
+        let website = if info.manifest_url.is_none() {
+            pwa_runtime_core::locale::pick(
+                "\n이 사이트에는 웹 앱 정보(manifest)가 없어서 페이지 제목과 아이콘으로 설치해요.",
+                "\nThis site has no web app manifest, so it is installed with the page's title and icon.",
+            )
+        } else {
+            ""
+        };
         let text = pwa_runtime_core::say!(
-            ko: "브라우저 확장 프로그램이 다음 웹 앱의 설치를 요청했어요.\n\n이름: {name}\n출처: {origin}\n앱 ID: {app_id}\n\n이 앱은 위 사이트의 코드를 실행하고 해당 사이트와 통신해요.\n{places}에 추가하고 설치할까요?",
-            en: "The browser extension asked to install this web app.\n\nName: {name}\nOrigin: {origin}\nApp ID: {app_id}\n\nThe app runs code from this site and talks to it.\nInstall it and add it to {places}?",
+            ko: "브라우저 확장 프로그램이 다음 웹 앱의 설치를 요청했어요.\n\n이름: {name}\n출처: {origin}\n앱 ID: {app_id}\n\n이 앱은 위 사이트의 코드를 실행하고 해당 사이트와 통신해요.{website}\n{places}에 추가하고 설치할까요?",
+            en: "The browser extension asked to install this web app.\n\nName: {name}\nOrigin: {origin}\nApp ID: {app_id}\n\nThe app runs code from this site and talks to it.{website}\nInstall it and add it to {places}?",
         );
         let caption =
             pwa_runtime_core::locale::pick("pwa-runtime: 앱 설치", "pwa-runtime: Install app");
