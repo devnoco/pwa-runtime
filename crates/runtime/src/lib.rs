@@ -9,9 +9,12 @@
 //! Window states
 //! - Active: the window is visible. WebView2 memory level Normal.
 //! - Idle: the window is minimized. The WebView is hidden (`visibilitychange` → hidden) and the memory level drops to Low.
+//!   It hibernates once it has been minimized and quiet for the hibernate delay: never while it plays sound,
+//!   uses the camera, microphone or screen capture, or downloads a file (see `activity.rs`).
 //! - Unloading: about to hibernate or close. Navigates to `about:blank` to deliver `pagehide`/`unload`, then releases the WebView.
 //! - Hibernated: this window's WebView is released. When every window is hibernated, all WebView2 processes exit.
 
+mod activity;
 pub mod hub;
 pub mod locale;
 pub mod panel;
@@ -98,6 +101,8 @@ pub(crate) enum UserEvent {
     PanelMessage(String),
     /// An app page's theme-color changed.
     ThemeColor(WindowId, theme_color::ThemeColor),
+    /// An app page started or stopped something that hibernating would interrupt.
+    Activity(WindowId, activity::Activity),
 }
 
 /// The first window the hub opens.
@@ -146,6 +151,8 @@ struct AppWindow {
     /// URL before hibernating. Resuming returns here (same origin only).
     resume_url: Option<String>,
     page_title: String,
+    /// What the current page is doing that hibernating would interrupt.
+    busy: activity::Busy,
 }
 
 impl AppWindow {
@@ -161,7 +168,9 @@ impl AppWindow {
 
     fn next_deadline(&self) -> Option<Instant> {
         match self.state {
-            LifecycleState::Idle => Some(self.idle_since? + self.hibernate_after()?),
+            LifecycleState::Idle => self
+                .busy
+                .hibernate_at(self.idle_since?, self.hibernate_after()?),
             LifecycleState::Unloading(_) => self.navigate_at.or(self.unload_deadline),
             _ => None,
         }
@@ -182,6 +191,7 @@ impl AppWindow {
         let load_proxy = proxy.clone();
         let color_proxy = proxy.clone();
         let color_origin = self.origin.clone();
+        let activity_proxy = proxy.clone();
 
         let mut builder = WebViewBuilder::new_with_web_context(ctx)
             .with_url(url)
@@ -205,14 +215,17 @@ impl AppWindow {
                 }
             })
             .with_initialization_script(theme_color::SCRIPT)
+            .with_initialization_script(activity::SCRIPT)
             .with_ipc_handler(move |request| {
-                // Only short messages from the app's own origin are handled. theme-color is the only one for now.
+                // Only short messages from the app's own origin are handled: theme-color and capture state.
                 let body = request.body();
                 if body.len() > 64 || !color_origin.is_same_origin(&request.uri().to_string()) {
                     return;
                 }
                 if let Some(color) = theme_color::parse(body) {
                     let _ = color_proxy.send_event(UserEvent::ThemeColor(wid, color));
+                } else if let Some(activity) = activity::parse(body) {
+                    let _ = color_proxy.send_event(UserEvent::Activity(wid, activity));
                 }
             })
             .with_navigation_handler(move |target| nav_origin.allow_navigation(&target))
@@ -242,6 +255,15 @@ impl AppWindow {
         let webview = builder
             .build(&self.window)
             .context("failed to create WebView2")?;
+        let watched = activity::watch(&webview, move |activity| {
+            let _ = activity_proxy.send_event(UserEvent::Activity(wid, activity));
+        });
+        if let Err(e) = watched {
+            warn!(
+                "[{}] cannot watch sound and downloads; the app may hibernate while busy: {e}",
+                self.id()
+            );
+        }
         info!(
             "[{}] webview created in {} ms",
             self.id(),
@@ -395,6 +417,8 @@ impl AppWindow {
             return;
         };
         self.webview.take();
+        // Whatever the old page was doing ended with it; a resumed page starts quiet.
+        self.busy = activity::Busy::default();
         self.unload_deadline = None;
         self.navigate_at = None;
         match reason {
@@ -583,6 +607,7 @@ impl Host {
             resume_after_unload: false,
             resume_url: None,
             page_title: String::new(),
+            busy: activity::Busy::default(),
             config,
         };
         let ctx = context_for(&mut self.contexts, &app.config.data_dir);
@@ -761,11 +786,26 @@ fn serve(
                     theme_color::apply(app.window.hwnd(), color);
                 }
             }
+            Event::UserEvent(UserEvent::Activity(wid, activity)) => {
+                if let Some(app) = apps.get_mut(&wid)
+                    && app.busy.apply(activity, Instant::now())
+                {
+                    match app.busy.reason() {
+                        Some(reason) => info!("[{}] busy ({reason}); will not hibernate", app.id()),
+                        None => info!("[{}] quiet again", app.id()),
+                    }
+                }
+            }
             Event::UserEvent(UserEvent::SleepIdle) => {
                 for app in apps
                     .values_mut()
                     .filter(|a| a.state == LifecycleState::Idle)
                 {
+                    // Sleeping on request still never cuts off sound, a call or a download.
+                    if let Some(reason) = app.busy.reason() {
+                        info!("[{}] sleep requested; staying awake ({reason})", app.id());
+                        continue;
+                    }
                     info!("[{}] sleep requested", app.id());
                     let ctx = context_for(contexts, &app.config.data_dir);
                     app.begin_unload(ctx, proxy, UnloadReason::Hibernate);

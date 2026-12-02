@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Changed
+
+- Minimized apps no longer go to sleep while they play sound, use the camera, microphone or screen sharing, or download a file. They sleep once they have been quiet for the whole delay. This also applies to `pwa-runtime sleep` and the manager's sleep button.
+
 ## [0.1.2] - 2026-12-02
 
 ### Changed

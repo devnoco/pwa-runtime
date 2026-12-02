@@ -5,7 +5,7 @@
 A lightweight runtime that runs Progressive Web Apps (PWAs) as standalone Windows apps, separate from your browser.
 
 - **Engine**: WebView2, which ships with Windows. Each app gets its own profile; no browser extensions run inside apps.
-- **Lifecycle management**: a minimized app first drops its memory use (Idle). After a while, all of its WebView2 processes are shut down (Hibernated). Opening it again reloads the page.
+- **Lifecycle management**: a minimized app first drops its memory use (Idle). After a while, all of its WebView2 processes are shut down (Hibernated). Opening it again reloads the page. Apps that are playing sound, using the camera, microphone or screen sharing, or downloading a file stay awake until they finish.
 - **Origin always visible**: the window title always shows which site the app comes from.
 - **Browser button**: an optional Edge/Chrome extension installs the site you are looking at, after you confirm in a Windows dialog.
 
