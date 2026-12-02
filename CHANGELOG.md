@@ -10,6 +10,8 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.2.0] - 2026-12-02
+
 ### Added
 
 - Install any https website, not just web apps with a manifest. A site without a manifest opens at the address you gave, takes its name from the page (`application-name`, `og:site_name` or the title) and its icon from the page's icon links or `/favicon.ico`. The install confirmation says when this is the case.
@@ -63,7 +65,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/devnoco/pwa-runtime/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/devnoco/pwa-runtime/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/devnoco/pwa-runtime/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/devnoco/pwa-runtime/releases/tag/v0.1.0
