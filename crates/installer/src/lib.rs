@@ -2,7 +2,9 @@
 
 mod binaries;
 pub mod cleanup;
+pub mod custom_icon;
 pub mod icon;
+pub mod letter_icon;
 pub mod manifest;
 pub mod native_host;
 pub mod profile_removal;
@@ -98,19 +100,22 @@ pub fn install(info: &ManifestInfo, opts: &InstallOptions) -> Result<AppRecord> 
 
     deploy_binaries()?;
     let icon_path = registry::icon_path(&id)?;
-    match (&info.manifest_url, icon::choose(&info.icons)) {
+    let site_icon = match (&info.manifest_url, icon::choose(&info.icons)) {
         // A manifest promises its icons, so a broken one is an error worth seeing.
-        (Some(_), Some(icon)) => icon::download_as_ico(icon, &icon_path)
-            .with_context(|| format!("icon {}", redact_url(icon.src.as_str())))?,
+        (Some(_), Some(icon)) => {
+            icon::download_as_ico(icon, &icon_path)
+                .with_context(|| format!("icon {}", redact_url(icon.src.as_str())))?;
+            true
+        }
         // A website's icons are guesses (favicon.ico may not exist); use the first that works.
         (None, Some(_)) => {
-            if icon::download_first_as_ico(&icon::candidates(&info.icons), &icon_path).is_none() {
-                warn!("no usable icon on the page; shortcut will use the launcher icon");
-            }
+            icon::download_first_as_ico(&icon::candidates(&info.icons), &icon_path).is_some()
         }
-        (_, None) => {
-            warn!("no usable raster icon; shortcut will use the launcher icon");
-        }
+        (_, None) => false,
+    };
+    if !site_icon {
+        info!("[{id}] the site has no usable icon; drawing a letter icon");
+        letter_icon::write(&info.name, &id, &icon_path);
     }
     let links = replace_shortcuts(
         &previous_links,
@@ -133,6 +138,7 @@ pub fn install(info: &ManifestInfo, opts: &InstallOptions) -> Result<AppRecord> 
             .unwrap_or(0),
         hibernate_after_secs: opts.hibernate_after_secs,
         shortcuts: created,
+        custom_icon: false,
     };
     if let Err(e) = registry::save(&rec) {
         links.rollback();

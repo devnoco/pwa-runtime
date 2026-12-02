@@ -163,6 +163,14 @@ pub fn install_question(name: &str, id: &str) -> String {
     say!(ko: "{name} 앱(id: {id})을 설치할까요?", en: "Install {name} (id: {id})?")
 }
 
+pub fn icon_changed(id: &str, reset: bool) -> String {
+    if reset {
+        say!(ko: "사이트 아이콘으로 되돌렸어요: {id}", en: "Back to the site's icon: {id}")
+    } else {
+        say!(ko: "아이콘을 바꿨어요: {id}", en: "Icon changed: {id}")
+    }
+}
+
 pub fn installed(name: &str, id: &str) -> String {
     say!(ko: "설치했어요: {name} ({id})", en: "Installed: {name} ({id})")
 }

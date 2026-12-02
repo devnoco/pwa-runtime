@@ -1,7 +1,9 @@
 use std::collections::HashMap;
+use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
 use log::info;
+use pwa_runtime_installer::custom_icon::{self, IconChoice};
 use pwa_runtime_installer::user_error::UserError;
 use pwa_runtime_installer::{self as installer, cleanup, registry, self_update, status, update};
 use serde_json::{Map, Value, json};
@@ -9,10 +11,12 @@ use serde_json::{Map, Value, json};
 use crate::disk_cache::DiskCache;
 use crate::runtime_updater::RuntimeUpdater;
 
-/// What the manager asks the hub to do.
+/// What the manager asks of the hub and of Windows: separated so tests can replace them.
 pub trait HubActions {
     fn open_app(&self, app_id: &str);
     fn sleep_idle(&self);
+    /// Asks the user for an image file; `None` when they cancel.
+    fn pick_image(&self) -> Result<Option<PathBuf>>;
 }
 
 impl HubActions for pwa_runtime_core::HubControl {
@@ -22,6 +26,10 @@ impl HubActions for pwa_runtime_core::HubControl {
 
     fn sleep_idle(&self) {
         pwa_runtime_core::HubControl::sleep_idle(self);
+    }
+
+    fn pick_image(&self) -> Result<Option<PathBuf>> {
+        crate::file_dialog::pick_image()
     }
 }
 
@@ -71,6 +79,14 @@ impl Commands {
             }
             "uninstall" => self.uninstall(&installed_app(request)?, flag(request, "purge")),
             "applyUpdate" => self.apply_update(&installed_app(request)?),
+            "pickIcon" => {
+                let id = installed_app(request)?;
+                let Some(path) = hub.pick_image()? else {
+                    return Ok(json!({ "cancelled": true }));
+                };
+                self.set_icon(&id, IconChoice::File(&path))
+            }
+            "resetIcon" => self.set_icon(&installed_app(request)?, IconChoice::Site),
             "updateRuntime" => {
                 self.runtime.start()?;
                 Ok(json!({}))
@@ -151,6 +167,15 @@ impl Commands {
         Ok(json!({ "applied": applied }))
     }
 
+    fn set_icon(&mut self, id: &str, choice: IconChoice) -> Result<Value> {
+        let result = custom_icon::set(id, choice);
+        // Drop cached pictures either way, so the list shows what is on disk.
+        self.icons.remove(id);
+        self.next_icons.remove(id);
+        result?;
+        Ok(json!({}))
+    }
+
     fn uninstall(&mut self, id: &str, purge: bool) -> Result<Value> {
         installer::uninstall(id, purge)?;
         self.icons.remove(id);
@@ -203,6 +228,23 @@ mod tests {
         fn sleep_idle(&self) {
             self.calls.borrow_mut().push("sleep".into());
         }
+        fn pick_image(&self) -> Result<Option<PathBuf>> {
+            self.calls.borrow_mut().push("pick".into());
+            Ok(None)
+        }
+    }
+
+    #[test]
+    fn icon_commands_need_an_installed_app() {
+        let (mut c, hub) = (Commands::default(), FakeHub::default());
+        for cmd in ["pickIcon", "resetIcon"] {
+            let body = format!(r#"{{"id":1,"cmd":"{cmd}","appId":"not.installed.example"}}"#);
+            assert_eq!(reply(&mut c, &hub, &body)["code"], "not_installed", "{cmd}");
+        }
+        assert!(
+            hub.calls.borrow().is_empty(),
+            "no file picker for an app that isn't there"
+        );
     }
 
     fn reply(commands: &mut Commands, hub: &FakeHub, body: &str) -> Value {

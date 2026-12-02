@@ -23,6 +23,8 @@ pub struct AppStatus {
     pub installed_at: u64,
     /// Name or icon changes waiting to be applied.
     pub update: Option<crate::update::Pending>,
+    /// The user picked the icon (it can be reset to the site's icon).
+    pub custom_icon: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -131,6 +133,7 @@ pub fn overview(usage: &DiskUsage) -> Result<Overview> {
             hibernate_after_secs: rec.hibernate_after_secs,
             installed_at: rec.installed_at,
             update: crate::update::pending(&rec.id),
+            custom_icon: rec.custom_icon,
             id: rec.id,
             name: rec.name,
         });

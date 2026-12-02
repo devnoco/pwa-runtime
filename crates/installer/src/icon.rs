@@ -64,7 +64,7 @@ fn write_file(dest: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
-fn encode_ico(img: &DynamicImage) -> Result<Vec<u8>> {
+pub(crate) fn encode_ico(img: &DynamicImage) -> Result<Vec<u8>> {
     if img.width() == 0 || img.height() == 0 {
         bail!("empty icon image");
     }

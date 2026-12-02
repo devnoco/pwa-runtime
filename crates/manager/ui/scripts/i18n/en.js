@@ -25,6 +25,9 @@ export default {
   "actions.update": "Update",
   "actions.updateDetail": ({ name, icon }) =>
     name && icon ? "New name and icon" : name ? "New name" : "New icon",
+  "actions.changeIcon": "Change icon",
+  "actions.changeIconDetail": "PNG, JPG, ICO and more",
+  "actions.resetIcon": "Use the site's icon",
   "actions.data": "Data",
   "actions.delete": "Delete",
   "actions.openApp": "Open app",
@@ -80,6 +83,8 @@ export default {
   "toast.deleted": ({ name }) => `Deleted ${name}`,
   "toast.freed": ({ size }) => `Cleared ${size}`,
   "toast.memoryReleased": "Memory freed",
+  "toast.iconChanged": ({ name }) => `Changed the icon of ${name}`,
+  "toast.iconReset": ({ name }) => `${name} uses the site's icon again`,
   "toast.updated": ({ name }) => `Updated ${name}`,
 
   "error.engine_running": "Close all apps and try again",
@@ -87,5 +92,6 @@ export default {
   "error.not_installed": "This app isn't installed",
   "error.nothing_selected": "Choose something to clear",
   "error.no_update": "No updates",
+  "error.bad_icon_image": "This file can't be used as an icon. Choose a PNG, JPG, ICO, BMP or WebP image up to 20 MB",
   "error.old_data_in_use": "Data from this app's earlier install is still in use. Close all apps and install again",
 };

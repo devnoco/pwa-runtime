@@ -233,6 +233,71 @@ fn a_site_without_a_manifest_installs_as_a_website() {
     p.ok(&["uninstall", APP_ID, "--yes"]);
 }
 
+/// A 2x2 red 24-bit BMP, small enough to write by hand.
+fn red_bmp() -> Vec<u8> {
+    let row = [0u8, 0, 255, 0, 0, 255, 0, 0]; // two BGR pixels + 2 bytes of row padding
+    let pixels: Vec<u8> = [row, row].concat();
+    let mut bmp = Vec::new();
+    bmp.extend_from_slice(b"BM");
+    bmp.extend_from_slice(&(54 + pixels.len() as u32).to_le_bytes());
+    bmp.extend_from_slice(&[0; 4]);
+    bmp.extend_from_slice(&54u32.to_le_bytes());
+    bmp.extend_from_slice(&40u32.to_le_bytes());
+    bmp.extend_from_slice(&2i32.to_le_bytes());
+    bmp.extend_from_slice(&2i32.to_le_bytes());
+    bmp.extend_from_slice(&1u16.to_le_bytes());
+    bmp.extend_from_slice(&24u16.to_le_bytes());
+    bmp.extend_from_slice(&[0; 24]);
+    bmp.extend_from_slice(&pixels);
+    bmp
+}
+
+#[test]
+fn the_icon_can_be_changed_and_reset() {
+    let (site, p) = (Site::start("Alpha"), Profile::new("icon"));
+    site.put("/app/", "<title>Plain</title>");
+    p.ok(&["install", "--url", &site.base, "--yes"]);
+    let icon = p.app_dir().join("icon.ico");
+    let letter = std::fs::read(&icon).expect("a site without icons gets a letter icon");
+
+    let file = p.dir.join("red.bmp");
+    std::fs::write(&file, red_bmp()).unwrap();
+    p.ok(&["icon", APP_ID, "--file", file.to_str().unwrap()]);
+    assert_ne!(std::fs::read(&icon).unwrap(), letter);
+    let record = std::fs::read_to_string(p.app_dir().join("app.json")).unwrap();
+    assert!(record.contains(r#""custom_icon": true"#), "{record}");
+    assert_eq!(
+        p.shortcuts().len(),
+        1,
+        "shortcuts were recreated, not added"
+    );
+
+    let not_an_image = p.dir.join("notes.txt");
+    std::fs::write(&not_an_image, "hello").unwrap();
+    assert!(
+        !p.cli(&["icon", APP_ID, "--file", not_an_image.to_str().unwrap()])
+            .status
+            .success()
+    );
+    assert!(
+        std::fs::read_to_string(p.app_dir().join("app.json"))
+            .unwrap()
+            .contains(r#""custom_icon": true"#),
+        "a failed change keeps the icon that was set"
+    );
+
+    p.ok(&["icon", APP_ID, "--reset"]);
+    assert_eq!(
+        std::fs::read(&icon).unwrap(),
+        letter,
+        "back to the same letter icon"
+    );
+    let record = std::fs::read_to_string(p.app_dir().join("app.json")).unwrap();
+    assert!(record.contains(r#""custom_icon": false"#), "{record}");
+    assert!(!p.app_dir().join("icon.ico.set").exists());
+    assert!(!p.app_dir().join("icon.ico.prev").exists());
+}
+
 #[test]
 fn a_damaged_registration_is_shown_and_can_be_repaired() {
     let (site, p) = (Site::start("Alpha"), Profile::new("damaged"));

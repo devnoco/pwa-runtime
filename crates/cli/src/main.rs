@@ -74,6 +74,16 @@ enum Command {
     Launch { id: String },
     /// Show details of an installed app
     Info { id: String },
+    /// Change an app's icon to an image file, or back to the site's icon with --reset
+    Icon {
+        id: String,
+        /// Image file: PNG, JPEG, ICO, BMP or WebP
+        #[arg(long, conflicts_with = "reset", required_unless_present = "reset")]
+        file: Option<std::path::PathBuf>,
+        /// Use the site's icon again (a letter icon if the site has none)
+        #[arg(long)]
+        reset: bool,
+    },
     /// Uninstall an app (user data is kept unless --purge-data)
     Uninstall {
         id: String,
@@ -334,6 +344,17 @@ fn main() -> Result<()> {
             for s in &a.shortcuts {
                 println!("shortcut:        {}", s.display());
             }
+            Ok(())
+        }
+        Command::Icon { id, file, reset: _ } => {
+            use pwa_runtime_installer::custom_icon::{self, IconChoice};
+            let id = id.to_ascii_lowercase();
+            let choice = match &file {
+                Some(path) => IconChoice::File(path),
+                None => IconChoice::Site,
+            };
+            custom_icon::set(&id, choice)?;
+            println!("{}", text::icon_changed(&id, file.is_none()));
             Ok(())
         }
         Command::Uninstall {

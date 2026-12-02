@@ -10,6 +10,7 @@ pub enum UserError {
     NothingSelected,
     NoUpdate,
     OldDataInUse,
+    BadIconImage,
 }
 
 impl UserError {
@@ -21,6 +22,7 @@ impl UserError {
             Self::NothingSelected => "nothing_selected",
             Self::NoUpdate => "no_update",
             Self::OldDataInUse => "old_data_in_use",
+            Self::BadIconImage => "bad_icon_image",
         }
     }
 }
@@ -47,6 +49,10 @@ impl std::fmt::Display for UserError {
             Self::OldDataInUse => f.write_str(pick(
                 "전에 지운 이 앱의 데이터가 아직 사용 중이에요. 앱을 모두 닫은 뒤 다시 설치해 주세요",
                 "Data from this app's earlier install is still in use. Close all apps and install again",
+            )),
+            Self::BadIconImage => f.write_str(pick(
+                "아이콘으로 쓸 수 없는 파일이에요. 20MB 이하의 PNG, JPG, ICO, BMP, WebP 이미지를 골라 주세요",
+                "This file can't be used as an icon. Choose a PNG, JPG, ICO, BMP or WebP image up to 20 MB",
             )),
         }
     }

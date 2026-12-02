@@ -17,7 +17,7 @@ function menuItem(label, onClick, { detail, danger } = {}) {
   );
 }
 
-export function appActions(app, icon, { onOpen, onUpdate, onDelete }, { sizesReady = true } = {}) {
+export function appActions(app, icon, { onOpen, onUpdate, onChangeIcon, onResetIcon, onDelete }, { sizesReady = true } = {}) {
   return h(
     "div",
     {},
@@ -31,6 +31,8 @@ export function appActions(app, icon, { onOpen, onUpdate, onDelete }, { sizesRea
       "div",
       { class: "sheet-menu" },
       app.update ? menuItem(t("actions.update"), onUpdate, { detail: t("actions.updateDetail", app.update) }) : null,
+      menuItem(t("actions.changeIcon"), onChangeIcon, { detail: t("actions.changeIconDetail") }),
+      app.customIcon ? menuItem(t("actions.resetIcon"), onResetIcon) : null,
       infoItem(t("actions.data"), sizesReady ? formatBytes(app.profileBytes) : t("storage.measuring")),
       menuItem(t("actions.delete"), onDelete, { danger: true }),
     ),

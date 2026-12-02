@@ -77,6 +77,20 @@ pub fn pending(id: &str) -> Option<Pending> {
     load_state(id).pending
 }
 
+/// Forgets a waiting icon change once the user set the icon themselves. A waiting rename stays.
+pub(crate) fn drop_pending_icon(id: &str) -> Result<()> {
+    let mut state = load_state(id);
+    if state.pending.as_ref().is_some_and(|p| p.icon) {
+        state.pending = state
+            .pending
+            .map(|p| Pending { icon: false, ..p })
+            .filter(|p| !p.is_empty());
+        save_state(id, &state)?;
+    }
+    let _ = std::fs::remove_file(next_icon_path(id)?);
+    Ok(())
+}
+
 /// Checks only if a day has passed since the last check. After a failure it also waits a day.
 pub fn check_if_due(id: &str) {
     let state = load_state(id);
@@ -125,8 +139,9 @@ pub fn check(id: &str) -> Result<Option<Pending>> {
     let name = (info.name != rec.name).then(|| info.name.clone());
 
     let next_icon = next_icon_path(id)?;
+    // An icon the user picked stays; the site's icon is not offered over it.
     let icon_changed = match icon::choose(&info.icons) {
-        Some(choice) => {
+        Some(choice) if !rec.custom_icon => {
             let bytes = icon::download_ico_bytes(choice)
                 .with_context(|| format!("icon {}", redact_url(choice.src.as_str())))?;
             let current = std::fs::read(registry::icon_path(id)?).unwrap_or_default();
@@ -139,7 +154,7 @@ pub fn check(id: &str) -> Result<Option<Pending>> {
                 false
             }
         }
-        None => false,
+        _ => false,
     };
     if !icon_changed {
         let _ = std::fs::remove_file(&next_icon);
@@ -213,14 +228,14 @@ pub fn apply(id: &str) -> Result<Pending> {
 }
 
 /// Puts the waiting icon in place while keeping the current one as `icon.prev` until committed.
-struct IconSwap {
+pub(crate) struct IconSwap {
     next: PathBuf,
     current: PathBuf,
     prev: PathBuf,
 }
 
 impl IconSwap {
-    fn start(next: &Path, current: &Path) -> Result<Self> {
+    pub(crate) fn start(next: &Path, current: &Path) -> Result<Self> {
         if !next.exists() {
             bail!("the downloaded icon is missing; check for updates again");
         }
@@ -240,11 +255,11 @@ impl IconSwap {
         Ok(swap)
     }
 
-    fn commit(self) {
+    pub(crate) fn commit(self) {
         let _ = std::fs::remove_file(&self.prev);
     }
 
-    fn rollback(self) {
+    pub(crate) fn rollback(self) {
         let _ = std::fs::rename(&self.current, &self.next);
         let _ = std::fs::rename(&self.prev, &self.current);
     }

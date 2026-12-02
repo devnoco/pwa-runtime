@@ -21,6 +21,9 @@ pub struct AppRecord {
     pub hibernate_after_secs: u64,
     /// Shortcuts created at install time (removal deletes only these)
     pub shortcuts: Vec<PathBuf>,
+    /// The user picked this app's icon, so updates from the site never replace it.
+    #[serde(default)]
+    pub custom_icon: bool,
 }
 
 /// Runtime data root: `%LOCALAPPDATA%\pwa-runtime`

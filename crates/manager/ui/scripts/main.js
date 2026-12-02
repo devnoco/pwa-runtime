@@ -71,6 +71,16 @@ function manage(app) {
       ),
     );
 
+  const setIcon = (cmd, done) => async (event) => {
+    await withBusy(event.currentTarget, async () => {
+      const reply = await request(cmd, { appId: app.id });
+      if (reply.cancelled) return;
+      sheet.close();
+      toast(reply.ok ? t(done, { name: app.name }) : errorText(reply));
+      refresh();
+    });
+  };
+
   sheet.show(
     appActions(app, latest.icons[app.id], {
       onOpen: () => {
@@ -78,6 +88,8 @@ function manage(app) {
         openApp(app);
       },
       onUpdate: confirmUpdate,
+      onChangeIcon: setIcon("pickIcon", "toast.iconChanged"),
+      onResetIcon: setIcon("resetIcon", "toast.iconReset"),
       onDelete: confirmDelete,
     }, { sizesReady: latest.sizesReady }),
   );

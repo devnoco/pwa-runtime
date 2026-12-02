@@ -25,6 +25,9 @@ export default {
   "actions.update": "업데이트",
   "actions.updateDetail": ({ name, icon }) =>
     name && icon ? "이름과 아이콘이 바뀌어요" : name ? "이름이 바뀌어요" : "아이콘이 바뀌어요",
+  "actions.changeIcon": "아이콘 바꾸기",
+  "actions.changeIconDetail": "PNG, JPG, ICO 등",
+  "actions.resetIcon": "사이트 아이콘으로 되돌리기",
   "actions.data": "데이터",
   "actions.delete": "삭제",
   "actions.openApp": "앱 열기",
@@ -79,6 +82,8 @@ export default {
   "toast.deleted": ({ name }) => `${withObject(name)} 삭제했어요`,
   "toast.freed": ({ size }) => `${withObject(size)} 비웠어요`,
   "toast.memoryReleased": "메모리를 비웠어요",
+  "toast.iconChanged": ({ name }) => `${name} 아이콘을 바꿨어요`,
+  "toast.iconReset": ({ name }) => `${name} 아이콘을 사이트 아이콘으로 되돌렸어요`,
   "toast.updated": ({ name }) => `${withObject(name)} 업데이트했어요`,
 
   "error.engine_running": "앱을 모두 닫은 뒤에 다시 해 주세요",
@@ -86,5 +91,6 @@ export default {
   "error.not_installed": "설치되지 않은 앱이에요",
   "error.nothing_selected": "비울 항목을 골라 주세요",
   "error.no_update": "새 업데이트가 없어요",
+  "error.bad_icon_image": "아이콘으로 쓸 수 없는 파일이에요. 20MB 이하의 PNG, JPG, ICO, BMP, WebP 이미지를 골라 주세요",
   "error.old_data_in_use": "전에 지운 이 앱의 데이터가 아직 사용 중이에요. 앱을 모두 닫은 뒤 다시 설치해 주세요",
 };

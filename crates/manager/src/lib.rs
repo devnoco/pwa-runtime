@@ -4,6 +4,7 @@
 mod assets;
 mod commands;
 mod disk_cache;
+mod file_dialog;
 mod runtime_updater;
 
 use anyhow::Result;
