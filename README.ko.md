@@ -27,7 +27,7 @@
    ```powershell
    pwa-runtime install --url https://memo.devnoco.com/
    ```
-4. (선택) [Chrome 웹 스토어](https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik)에서 브라우저 버튼을 추가하면 보고 있는 사이트를 클릭 한 번으로 설치할 수 있다. Microsoft Edge 추가 기능은 심사 중이다.
+4. (선택) [Chrome 웹 스토어](https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik)나 [Microsoft Edge 추가 기능](https://microsoftedge.microsoft.com/addons/detail/oonmdmokehjlfmgcgiaillllhknpmhee)에서 브라우저 버튼을 추가하면 보고 있는 사이트를 클릭 한 번으로 설치할 수 있다.
 
 제거는 설정 > 앱 > 설치된 앱 > PWA Runtime에서 하거나 `pwa-runtime setup --uninstall`을 실행한다(`--purge-apps`를 붙이면 앱 데이터까지 지운다).
 
