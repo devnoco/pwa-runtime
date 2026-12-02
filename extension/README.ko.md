@@ -21,6 +21,10 @@
 
 쿠키, 저장소, 모든 사이트 접근(host permissions) 권한은 요청하지 않는다.
 
+## 스토어에서 설치
+
+먼저 [PWA Runtime](https://github.com/devnoco/pwa-runtime/blob/main/README.ko.md#설치)을 설치하고(`pwa-runtime setup`), [Chrome 웹 스토어](https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik)에서 확장을 추가한다. Microsoft Edge 추가 기능은 심사 중이다.
+
 ## 설치 (개발자 모드)
 1. 설치 관리자 빌드: 저장소 루트에서 `cargo build --release`
 2. 호스트 등록 (HKCU, Edge와 Chrome):

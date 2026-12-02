@@ -21,6 +21,10 @@ it only passes the install request to the local installer (a native messaging ho
 
 It does not ask for cookies, storage, or access to all sites (host permissions).
 
+## Install from a store
+
+Install [PWA Runtime](https://github.com/devnoco/pwa-runtime#install) first (`pwa-runtime setup`), then add the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik). The Microsoft Edge Add-ons listing is in review.
+
 ## Install (developer mode)
 1. Build the installer: `cargo build --release` in the repository root.
 2. Register the host (HKCU, Edge and Chrome):

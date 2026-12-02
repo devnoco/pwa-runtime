@@ -27,6 +27,7 @@ You don't need Rust to install.
    ```powershell
    pwa-runtime install --url https://memo.devnoco.com/
    ```
+4. Optional: add the browser button from the [Chrome Web Store](https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik) to install the site you are viewing with one click. The Microsoft Edge Add-ons listing is in review.
 
 To remove the runtime, use Settings > Apps > Installed apps > PWA Runtime, or run `pwa-runtime setup --uninstall` (add `--purge-apps` to delete app data too).
 
