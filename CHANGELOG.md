@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Fixed
+
+- Updating the runtime from the manager no longer fails with "still running" when the manager (or an app) was started before an earlier update and is still open. The old copy it runs from is moved aside and removed at a later start.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

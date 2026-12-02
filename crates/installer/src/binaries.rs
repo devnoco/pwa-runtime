@@ -6,7 +6,9 @@
 //! - A journal file exists for exactly as long as the swap runs. If it is still there later, the process died
 //!   mid-swap; every `.old` is then put back, so `bin` returns to the complete previous version.
 //! - The previous update's `.old` files are cleared before a swap starts, so any `.old` seen during recovery
-//!   belongs to the interrupted swap.
+//!   belongs to the interrupted swap. A `.old` that is still running (the hub or manager that is doing this
+//!   update was started from it) cannot be deleted but can be renamed, so it is moved to `<name>.retired-<n>`
+//!   and deleted at a later start.
 
 use std::path::{Path, PathBuf};
 
@@ -26,6 +28,42 @@ pub(crate) fn old_path(exe: &Path) -> PathBuf {
 /// A file moved out of the way during recovery, when the file it replaces may still be running.
 fn discard_path(exe: &Path) -> PathBuf {
     exe.with_extension("exe.discard")
+}
+
+/// Whether `file_name` is a retired copy of the executable `exe_name` (`<exe_name>.retired-<n>`).
+fn is_retired(file_name: &str, exe_name: &str) -> bool {
+    file_name
+        .strip_prefix(exe_name)
+        .and_then(|rest| rest.strip_prefix(".retired-"))
+        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// Clears the previous update's backup of `exe` so a new swap can start. A backup that is still running
+/// cannot be deleted; it is renamed to a free `.retired-<n>` name instead.
+fn clear_backup(exe: &Path) -> Result<()> {
+    let old = old_path(exe);
+    let in_use = match std::fs::remove_file(&old) {
+        Ok(()) => return Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => e,
+    };
+    let name = exe.file_name().unwrap_or_default().to_string_lossy();
+    let retired = (1..1000)
+        .map(|n| exe.with_file_name(format!("{name}.retired-{n}")))
+        .find(|p| !p.exists())
+        .context("too many retired copies")?;
+    std::fs::rename(&old, &retired)
+        .map_err(|_| in_use)
+        .with_context(|| {
+            format!(
+                "{name} from the previous update is still running; close all apps and try again"
+            )
+        })?;
+    info!(
+        "{name}.old is still running; moved it to {}",
+        retired.display()
+    );
+    Ok(())
 }
 
 /// Per-user lock. The OS releases it when the file is closed, including when the process dies.
@@ -75,15 +113,7 @@ fn swap(root: &Path, staging: &Path, bin: &Path) -> Result<()> {
         if !staging.join(name).is_file() {
             bail!("{name} is missing from the new version");
         }
-        match std::fs::remove_file(old_path(&bin.join(name))) {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => {
-                return Err(e).with_context(|| {
-                    format!("{name} from the previous update is still running; close all apps and try again")
-                });
-            }
-        }
+        clear_backup(&bin.join(name))?;
     }
     // The journal lists files that did not exist before, so undoing a first install removes them
     // instead of leaving an incomplete set behind.
@@ -168,6 +198,17 @@ pub(crate) fn cleanup(root: &Path, bin: &Path) {
         let _ = std::fs::remove_file(old_path(&target));
         let _ = std::fs::remove_file(discard_path(&target));
     }
+    let retired = std::fs::read_dir(bin)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| {
+            let file = e.file_name().to_string_lossy().into_owned();
+            EXES.iter().any(|exe| is_retired(&file, exe))
+        });
+    for entry in retired {
+        let _ = std::fs::remove_file(entry.path());
+    }
 }
 
 #[cfg(test)]
@@ -213,7 +254,65 @@ mod tests {
                 .into_iter()
                 .filter(|p| p.exists()),
         );
+        found.extend(retired(bin));
         found
+    }
+
+    fn retired(bin: &Path) -> Vec<PathBuf> {
+        std::fs::read_dir(bin)
+            .unwrap()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.to_string_lossy().contains(".retired-"))
+            .collect()
+    }
+
+    #[test]
+    fn recognizes_only_retired_copies() {
+        assert!(is_retired("pwa-launch.exe.retired-1", "pwa-launch.exe"));
+        assert!(is_retired("pwa-launch.exe.retired-12", "pwa-launch.exe"));
+        for other in [
+            "pwa-launch.exe",
+            "pwa-launch.exe.old",
+            "pwa-launch.exe.retired-",
+            "pwa-launch.exe.retired-1x",
+            "pwa-runtime.exe.retired-1",
+            "notes.txt",
+        ] {
+            assert!(!is_retired(other, "pwa-launch.exe"), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_backup_that_is_still_running_is_moved_aside() {
+        let (dir, root, bin) = layout("old-running");
+        // The hub or manager doing an update can itself be running from the previous update's `.old`.
+        // A running exe can be renamed but not deleted; a copy of ping stands in for it.
+        let old = old_path(&bin.join(LAUNCHER_EXE));
+        let system = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
+        std::fs::copy(Path::new(&system).join(r"System32\PING.EXE"), &old).unwrap();
+        let mut running = std::process::Command::new(&old)
+            .args(["-n", "30", "127.0.0.1"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        assert!(
+            std::fs::remove_file(&old).is_err(),
+            "a running exe cannot be deleted"
+        );
+
+        let result = replace(&root, &bin, fill_with("v2"));
+        let moved = retired(&bin);
+        let _ = running.kill();
+        let _ = running.wait();
+        result.unwrap();
+        assert_eq!(versions(&bin), ["v2", "v2", "v2"]);
+        assert_eq!(moved.len(), 1, "{moved:?}");
+
+        // Once it has exited, the next start deletes it with the other backups.
+        cleanup(&root, &bin);
+        assert!(leftovers(&root, &bin).is_empty());
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
