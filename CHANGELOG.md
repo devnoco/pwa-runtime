@@ -21,6 +21,7 @@ Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTI
 
 ### Changed
 
+- The manager's storage chart shows each app in its icon's main color, so you can tell which app is which by color alone. Only the lightness is adjusted to stay visible in light and dark mode; apps with black-and-white icons get distinct colors of their own. Hover a bar segment to see the app and its size.
 - Minimized apps no longer go to sleep while they play sound, use the camera, microphone or screen sharing, or download a file. They sleep once they have been quiet for the whole delay. This also applies to `pwa-runtime sleep` and the manager's sleep button.
 
 ## [0.1.2] - 2026-12-02

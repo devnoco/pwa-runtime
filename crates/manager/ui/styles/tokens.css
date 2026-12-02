@@ -11,6 +11,19 @@
   --accent-soft: #e8f3ff;
   --danger: #f04438;
   --danger-soft: #feeceb;
+  /* Lightness range an app's icon color is kept in, so it shows on the card (OKLCH L). */
+  --app-l-min: 0.5;
+  --app-l-max: 0.72;
+  /* Colors for apps whose icon has none, validated as a set in this order (see scripts/series-colors.js). */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  --series-other: #b0b8c1;
   --backdrop: rgb(0 0 0 / 0.4);
   --toast: #191f28;
   --shadow-card: 0 2px 8px rgb(25 31 40 / 0.04);
@@ -39,6 +52,17 @@
     --accent-soft: #1b2b45;
     --danger: #f2575d;
     --danger-soft: #3a1f22;
+    --app-l-min: 0.6;
+    --app-l-max: 0.8;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+    --series-other: #6b7684;
     --backdrop: rgb(0 0 0 / 0.6);
     --toast: #3a3a44;
     --shadow-card: none;

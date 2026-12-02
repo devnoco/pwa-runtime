@@ -150,6 +150,70 @@ pub fn icon_data_url(id: &str, size: u32) -> Option<String> {
     image_data_url(&registry::icon_path(id).ok()?, size)
 }
 
+/// The main color of an app's icon as `#rrggbb`, or `None` for an icon that is mostly black, white
+/// or gray. The manager colors the app with it in its storage chart, so the app is recognizable by color.
+pub fn icon_color(id: &str) -> Option<String> {
+    let img = image::open(registry::icon_path(id).ok()?).ok()?;
+    let [r, g, b] = dominant_color(
+        &img.resize_exact(32, 32, image::imageops::FilterType::Triangle)
+            .to_rgba8(),
+    )?;
+    Some(format!("#{r:02x}{g:02x}{b:02x}"))
+}
+
+/// Average color of the strongest band of hue, weighting each pixel by how colorful it is.
+fn dominant_color(img: &image::RgbaImage) -> Option<[u8; 3]> {
+    const BINS: usize = 24; // 15° each
+    let mut bins = [0f32; BINS];
+    let mut colored: Vec<(f32, f32, [f32; 3])> = Vec::new();
+    for p in img.pixels() {
+        let [r, g, b, a] = p.0;
+        if a < 200 {
+            continue;
+        }
+        let (r, g, b) = (
+            f32::from(r) / 255.0,
+            f32::from(g) / 255.0,
+            f32::from(b) / 255.0,
+        );
+        let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+        let chroma = max - min;
+        // Grays, near-black and near-white say nothing about the icon's color.
+        if max < 0.2 || chroma < 0.15 {
+            continue;
+        }
+        let hue = if max == r {
+            60.0 * (((g - b) / chroma).rem_euclid(6.0))
+        } else if max == g {
+            60.0 * ((b - r) / chroma + 2.0)
+        } else {
+            60.0 * ((r - g) / chroma + 4.0)
+        };
+        bins[(hue / 15.0) as usize % BINS] += chroma;
+        colored.push((hue, chroma, [r, g, b]));
+    }
+    let total: f32 = bins.iter().sum();
+    // Barely any color (a few stray pixels): treat the icon as colorless. A small accent, like a colored
+    // pen on a black icon, still counts: it is what makes the icon recognizable.
+    if total < (img.width() * img.height()) as f32 * 0.015 {
+        return None;
+    }
+    let window = |i: usize| bins[(i + BINS - 1) % BINS] + bins[i] + bins[(i + 1) % BINS];
+    let best = (0..BINS).max_by(|&a, &b| window(a).total_cmp(&window(b)))?;
+    // Average the pixels inside that band (±22.5° around it, across the 0/360 seam).
+    let center = best as f32 * 15.0 + 7.5;
+    let (mut sum, mut weight) = ([0f32; 3], 0f32);
+    for (hue, w, rgb) in colored {
+        let offset = (hue - center + 540.0).rem_euclid(360.0) - 180.0;
+        if offset.abs() <= 22.5 {
+            for (s, c) in sum.iter_mut().zip(rgb) {
+                *s += c * w;
+            }
+            weight += w;
+        }
+    }
+    Some(sum.map(|s| (s / weight * 255.0).round().clamp(0.0, 255.0) as u8))
+}
 pub fn image_data_url(path: &Path, size: u32) -> Option<String> {
     use base64::Engine;
     let img = image::open(path).ok()?;
@@ -165,6 +229,46 @@ pub fn image_data_url(path: &Path, size: u32) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_the_main_color_and_ignores_gray() {
+        let fill = |rgba: [u8; 4]| image::RgbaImage::from_pixel(32, 32, image::Rgba(rgba));
+        let color = |rgba| dominant_color(&fill(rgba));
+        for [r, g, b] in [[0x31, 0x82, 0xF6], [0xF0, 0x44, 0x52], [0x03, 0xB2, 0x6C]] {
+            assert_eq!(
+                color([r, g, b, 255]),
+                Some([r, g, b]),
+                "a plain icon keeps its color"
+            );
+        }
+        for colorless in [
+            [0, 0, 0, 255],
+            [255, 255, 255, 255],
+            [128, 128, 128, 255],
+            [0x31, 0x82, 0xF6, 0],
+        ] {
+            assert_eq!(color(colorless), None, "{colorless:?}");
+        }
+        // A white icon with a red mark is red; the white around it does not wash the color out.
+        let mut img = fill([255, 255, 255, 255]);
+        for x in 10..20 {
+            for y in 10..20 {
+                img.put_pixel(x, y, image::Rgba([0xFF, 0x00, 0x33, 255]));
+            }
+        }
+        assert_eq!(dominant_color(&img), Some([0xFF, 0x00, 0x33]));
+        // A few stray colored pixels on a gray icon are not its color.
+        let mut specks = fill([128, 128, 128, 255]);
+        for x in 0..4 {
+            specks.put_pixel(x, 0, image::Rgba([0xFF, 0x00, 0x33, 255]));
+        }
+        assert_eq!(dominant_color(&specks), None);
+        // The larger color wins over a small accent of another one.
+        for x in 0..4 {
+            img.put_pixel(x, 0, image::Rgba([0x00, 0x80, 0xFF, 255]));
+        }
+        assert_eq!(dominant_color(&img), Some([0xFF, 0x00, 0x33]));
+    }
 
     #[test]
     fn dir_size_counts_nested_files() {

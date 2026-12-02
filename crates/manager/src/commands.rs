@@ -36,6 +36,8 @@ impl HubActions for pwa_runtime_core::HubControl {
 #[derive(Default)]
 pub struct Commands {
     icons: HashMap<String, Option<String>>,
+    /// Main color of each app's icon, for its color in the storage chart.
+    icon_colors: HashMap<String, Option<String>>,
     next_icons: HashMap<String, Option<String>>,
     disk: DiskCache,
     checked_updates: bool,
@@ -124,8 +126,16 @@ impl Commands {
             self_update::spawn_check_if_due();
         }
         let mut icons = Map::new();
+        let mut icon_colors = Map::new();
         let mut next_icons = Map::new();
         for app in &overview.apps {
+            let color = self
+                .icon_colors
+                .entry(app.id.clone())
+                .or_insert_with(|| status::icon_color(&app.id));
+            if let Some(color) = color {
+                icon_colors.insert(app.id.clone(), json!(color));
+            }
             let icon = self
                 .icons
                 .entry(app.id.clone())
@@ -147,6 +157,7 @@ impl Commands {
         }
         let mut data = serde_json::to_value(&overview)?;
         data["icons"] = Value::Object(icons);
+        data["iconColors"] = Value::Object(icon_colors);
         data["nextIcons"] = Value::Object(next_icons);
         data["runtime"] = self.runtime.status();
         data["cleanable"] = serde_json::to_value(usage.cleanable)?;
@@ -163,6 +174,7 @@ impl Commands {
     fn apply_update(&mut self, id: &str) -> Result<Value> {
         let applied = update::apply(id)?;
         self.icons.remove(id);
+        self.icon_colors.remove(id);
         self.next_icons.remove(id);
         Ok(json!({ "applied": applied }))
     }
@@ -171,6 +183,7 @@ impl Commands {
         let result = custom_icon::set(id, choice);
         // Drop cached pictures either way, so the list shows what is on disk.
         self.icons.remove(id);
+        self.icon_colors.remove(id);
         self.next_icons.remove(id);
         result?;
         Ok(json!({}))
@@ -179,6 +192,7 @@ impl Commands {
     fn uninstall(&mut self, id: &str, purge: bool) -> Result<Value> {
         installer::uninstall(id, purge)?;
         self.icons.remove(id);
+        self.icon_colors.remove(id);
         self.disk.invalidate();
         info!("[manager] uninstalled {id} (purge={purge})");
         Ok(json!({}))
@@ -296,6 +310,7 @@ mod tests {
         assert_eq!(r["ok"], true);
         assert!(r["data"]["apps"].is_array());
         assert!(r["data"]["icons"].is_object());
+        assert!(r["data"]["iconColors"].is_object());
         assert!(r["data"]["nextIcons"].is_object());
         assert_eq!(r["data"]["runtime"]["progress"]["phase"], "idle");
         assert!(r["data"]["cleanable"]["cacheBytes"].is_u64());

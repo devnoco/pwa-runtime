@@ -1,21 +1,20 @@
 import { t } from "../i18n/index.js";
 import { h, mount } from "../dom.js";
 import { formatBytes } from "../format.js";
+import { appColors } from "../series-colors.js";
 
-function shade(index, count) {
-  const strength = count <= 1 ? 100 : Math.round(100 - (index / count) * 65);
-  return `color-mix(in srgb, var(--accent) ${strength}%, var(--surface-strong))`;
-}
-
-function entries(apps) {
+/** One entry per app with data, largest first, each in its icon's color. */
+function entries(apps, iconColors) {
+  const colors = appColors(apps, iconColors);
   return apps
     .filter((app) => app.profileBytes > 0)
-    .map((app, index, all) => ({ label: app.name, bytes: app.profileBytes, color: shade(index, all.length) }));
+    .map((app) => ({ label: app.name, bytes: app.profileBytes, color: colors.get(app.id) }))
+    .sort((a, b) => b.bytes - a.bytes);
 }
 
 function colored(tag, className, color) {
-  const node = h(tag, { class: className });
-  node.style.background = color;
+  const node = h(tag, { class: `${className} app-color` });
+  node.style.setProperty("--app", color);
   return node;
 }
 
@@ -30,14 +29,14 @@ function cleanupRow({ cacheBytes }, onCleanup) {
   );
 }
 
-export function renderStorage(container, { apps, cleanable, sizesReady }, { onCleanup }) {
+export function renderStorage(container, { apps, iconColors = {}, cleanable, sizesReady }, { onCleanup }) {
   // Sizes are measured in the background; until then, say so instead of showing zeros.
   if (!sizesReady) {
     container.parentElement.hidden = apps.length === 0;
     mount(container, h("p", { class: "storage__label" }, t("storage.measuring")));
     return;
   }
-  const items = entries(apps);
+  const items = entries(apps, iconColors);
   const total = items.reduce((sum, item) => sum + item.bytes, 0);
   container.parentElement.hidden = total === 0;
   if (!total) return;
@@ -45,6 +44,7 @@ export function renderStorage(container, { apps, cleanable, sizesReady }, { onCl
   const segments = items.map((item) => {
     const node = colored("span", "storage__segment", item.color);
     node.style.width = `${(item.bytes / total) * 100}%`;
+    node.title = `${item.label} · ${formatBytes(item.bytes)}`;
     return node;
   });
 
