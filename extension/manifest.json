@@ -4,7 +4,7 @@
   "short_name": "PWA Runtime",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqx21Qo834YAyV7cyqss/zQvr1YhQBUM1u/dMCdkJsPGntqg1KEZCZysys4SMQwN6cI1nzD9SHaCZNJPLxjqbQV+VkkE6yzYQ26Ypl22ABJ9Ux4yRIX2xzyplQCM1tqWo7C7cPba910L56tp6cOcDBK25/nymMx+EyVDtKWyi3lhzpuu5v27p0zCIZNAusu7s6cmiiRGDy8Hou5SbfxGEIRjFiHR2nVGYY+jOc0+gjRaAwAAsxtQrP+AhEt9j7e+HPev9/9H+cxSyVNbEsf1xTArMAD1eSudu5AIl9f7irZKWC6ARwemSpH4Qg1xy9S8Mz1YG9BtzX0teMAdMrP3g1QIDAQAB",
   "minimum_chrome_version": "116",
   "icons": {

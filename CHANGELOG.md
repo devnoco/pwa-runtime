@@ -10,6 +10,12 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.1.2] - 2026-12-02
+
+### Changed
+
+- The Microsoft Edge Add-ons extension is now published by the devnoco account, so it has a new extension ID. Runtimes allow it automatically after updating, the next time an app or the manager opens.
+
 ## [0.1.1] - 2026-12-01
 
 ### Added
@@ -43,6 +49,7 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/devnoco/pwa-runtime/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/devnoco/pwa-runtime/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/devnoco/pwa-runtime/releases/tag/v0.1.0
