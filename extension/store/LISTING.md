@@ -83,6 +83,6 @@ Each store assigns its own extension ID. The runtime allows them by default (`ST
 | Store | Extension ID |
 |---|---|
 | Chrome Web Store | `pcmfiffemkedkkpblcnkdcbcohlopaik` |
-| Microsoft Edge Add-ons | `oncmhfcadikmogbnifcnofdkkoliaglh` |
+| Microsoft Edge Add-ons | `oonmdmokehjlfmgcgiaillllhknpmhee` |
 
 A new store listing needs its ID added there and a runtime release before the extension is submitted for review, so that step 2 above works for the reviewer.

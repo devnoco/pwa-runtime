@@ -310,7 +310,7 @@ mod tests {
     #[test]
     fn missing_ids_are_added_once_and_order_is_kept() {
         let dev = "fhdffkpnnpckbeekkbdlpmailindddgm".to_string();
-        let edge = "oncmhfcadikmogbnifcnofdkkoliaglh".to_string();
+        let edge = "oonmdmokehjlfmgcgiaillllhknpmhee".to_string();
         let wanted = vec![dev.clone(), edge.clone()];
         assert_eq!(
             with_missing(std::slice::from_ref(&dev), &wanted),

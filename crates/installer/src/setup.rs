@@ -60,7 +60,7 @@ fn create_manager_shortcut(launcher: &Path) -> Result<PathBuf> {
 
 /// Extension IDs assigned by the browser stores. They are allowed by default next to the development ID.
 pub const STORE_EXTENSION_IDS: &[&str] = &[
-    "oncmhfcadikmogbnifcnofdkkoliaglh", // Microsoft Edge Add-ons
+    "oonmdmokehjlfmgcgiaillllhknpmhee", // Microsoft Edge Add-ons
     "pcmfiffemkedkkpblcnkdcbcohlopaik", // Chrome Web Store
 ];
 

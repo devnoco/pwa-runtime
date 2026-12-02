@@ -52,6 +52,6 @@ https://github.com/devnoco/pwa-runtime/releases/latest
 | 스토어 | 확장 ID |
 |---|---|
 | Chrome 웹 스토어 | `pcmfiffemkedkkpblcnkdcbcohlopaik` |
-| Microsoft Edge 애드온 | `oncmhfcadikmogbnifcnofdkkoliaglh` |
+| Microsoft Edge 애드온 | `oonmdmokehjlfmgcgiaillllhknpmhee` |
 
 새 스토어에 올릴 때는 그 ID를 여기에 넣고 런타임을 배포한 다음에 심사를 제출해야, 심사자가 안내 2단계를 따라 했을 때 확장이 동작한다.
