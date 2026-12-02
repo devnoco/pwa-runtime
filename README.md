@@ -61,7 +61,7 @@ pwa-runtime uninstall memo.devnoco.com --purge-data   # also delete user data (c
 ```
 
 - Installing copies the binaries to `%LOCALAPPDATA%\pwa-runtime\bin`. Shortcuts point to `pwa-launch.exe <app-id>`, a GUI launcher with no console window.
-- Per-app folder: `%LOCALAPPDATA%\pwa-runtime\apps\<app-id>\` holds `app.json` (registration), `icon.ico` and `update.json` (last update check). User data lives in the shared engine folder, `engine\webview2\EBWebView\WV2Profile_<app-id>`.
+- Per-app folder: `%LOCALAPPDATA%\pwa-runtime\apps\<app-id>\` holds `app.json` (registration), `icon.ico`, `update.json` (last update check) and `window.json` (window position and size). User data lives in the shared engine folder, `engine\webview2\EBWebView\WV2Profile_<app-id>`.
 - Once a day, opening an app or the manager re-checks the app's manifest. If the name or icon changed, the manager shows an "Update" button, and nothing changes until you confirm. The start URL and app ID never change. Websites installed without a manifest are not checked. An icon you set yourself (`pwa-runtime icon` or the manager) is never replaced.
 - The app ID is derived from the site's host name. Two apps on the same host (for example different paths, or different `localhost` ports) share one ID.
 

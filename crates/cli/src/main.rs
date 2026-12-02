@@ -265,6 +265,7 @@ fn main() -> Result<()> {
                     .then(|| Duration::from_secs(hibernate_after)),
                 browser_args,
                 window_size: parse_size(&window_size)?,
+                window_state: None,
                 icon_path: None,
                 profile: None,
             })

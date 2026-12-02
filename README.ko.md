@@ -61,7 +61,7 @@ pwa-runtime uninstall memo.devnoco.com --purge-data   # 사용자 데이터까�
 ```
 
 - 설치 시 실행 파일이 `%LOCALAPPDATA%\pwa-runtime\bin`에 복사되고, 바로가기는 그 안의 `pwa-launch.exe <app-id>`(콘솔 없는 GUI 실행 파일)를 가리킨다.
-- 앱 폴더: `%LOCALAPPDATA%\pwa-runtime\apps\<app-id>\`: `app.json`(등록 정보), `icon.ico`, `update.json`(업데이트 확인 기록). 사용자 데이터는 공유 엔진 폴더 `engine\webview2\EBWebView\WV2Profile_<app-id>`에 있다.
+- 앱 폴더: `%LOCALAPPDATA%\pwa-runtime\apps\<app-id>\`: `app.json`(등록 정보), `icon.ico`, `update.json`(업데이트 확인 기록), `window.json`(창 위치와 크기). 사용자 데이터는 공유 엔진 폴더 `engine\webview2\EBWebView\WV2Profile_<app-id>`에 있다.
 - 앱을 열거나 관리 화면을 열 때 하루에 한 번 manifest를 확인한다. 이름이나 아이콘이 바뀌었으면 관리 화면에 "업데이트"가 뜨고, 사용자가 확인해야 반영된다. 시작 주소와 앱 ID는 바뀌지 않는다. manifest 없이 설치한 웹사이트는 확인하지 않는다. 직접 바꾼 아이콘(`pwa-runtime icon` 또는 관리 화면)은 업데이트로 바뀌지 않는다.
 - 앱 ID는 사이트 호스트 이름에서 만든다. 같은 호스트의 두 앱(경로가 다르거나 `localhost` 포트만 다른 경우)은 ID 하나를 같이 쓴다.
 

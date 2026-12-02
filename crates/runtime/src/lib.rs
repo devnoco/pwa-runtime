@@ -19,6 +19,7 @@ mod history_keys;
 pub mod hub;
 pub mod locale;
 pub mod panel;
+mod placement;
 pub mod policy;
 mod theme_color;
 
@@ -64,8 +65,11 @@ pub struct AppConfig {
     pub hibernate_after: Option<Duration>,
     /// Extra WebView2 browser process arguments; `None` uses wry's defaults. (Apps sharing a data directory must use the same value.)
     pub browser_args: Option<String>,
-    /// Initial window size (logical pixels).
+    /// Initial window size (logical pixels), used until the window has a remembered placement.
     pub window_size: (u32, u32),
+    /// File that remembers the window's position, size and maximized state between runs.
+    /// `None` opens every time at `window_size`.
+    pub window_state: Option<PathBuf>,
     /// Window and taskbar icon (.ico). Default icon if none.
     pub icon_path: Option<PathBuf>,
 }
@@ -298,6 +302,7 @@ impl AppWindow {
                 self.enter_active(ctx, proxy, "focused")
             }
             WindowEvent::CloseRequested => {
+                self.save_placement();
                 // Hide the window first so it looks closed at once, then deliver pagehide/unload to the page and clean up.
                 self.window.set_visible(false);
                 self.begin_unload(ctx, proxy, UnloadReason::Close);
@@ -322,10 +327,23 @@ impl AppWindow {
         self.window.set_title(&title);
     }
 
+    /// Remembers where the window is, for the next time the app opens.
+    fn save_placement(&self) {
+        use tao::platform::windows::WindowExtWindows;
+        let Some(path) = &self.config.window_state else {
+            return;
+        };
+        if let Err(e) = placement::save(self.window.hwnd(), path) {
+            warn!("[{}] {e:#}", self.id());
+        }
+    }
+
     fn enter_idle(&mut self) {
         if self.state != LifecycleState::Active {
             return;
         }
+        // Minimizing is the last chance if Windows shuts down with the app open.
+        self.save_placement();
         if let Some(wv) = &self.webview {
             // Hiding delivers visibilitychange (hidden), giving the app a chance to finish saving.
             if let Err(e) = wv.set_visible(false) {
@@ -575,6 +593,7 @@ impl Host {
                     .inspect_err(|e| warn!("failed to load window icon {}: {e}", p.display()))
                     .ok()
             });
+        let saved = config.window_state.as_deref().and_then(placement::load);
         let window = WindowBuilder::new()
             .with_title(origin.display())
             .with_window_icon(icon)
@@ -582,6 +601,8 @@ impl Host {
                 config.window_size.0,
                 config.window_size.1,
             ))
+            // A remembered placement is applied before the window first shows, so it doesn't jump.
+            .with_visible(saved.is_none())
             .build(target)
             .context("failed to create window")?;
         {
@@ -590,6 +611,15 @@ impl Host {
                 hub::set_window_app_id(window.hwnd(), &app_user_model_id(&config.app_id))
             {
                 warn!("failed to set window AppUserModelID: {e}");
+            }
+            if let Some(saved) = saved {
+                if let Err(e) = placement::apply(window.hwnd(), saved) {
+                    warn!(
+                        "[{}] failed to restore the window placement: {e}",
+                        config.app_id
+                    );
+                }
+                window.set_visible(true);
             }
         }
         info!(

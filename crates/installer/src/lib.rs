@@ -348,6 +348,7 @@ pub fn app_config(rec: &AppRecord) -> Result<pwa_runtime_core::AppConfig> {
             .then(|| std::time::Duration::from_secs(rec.hibernate_after_secs)),
         browser_args: None,
         window_size: (1200, 800),
+        window_state: Some(registry::app_dir(&rec.id)?.join("window.json")),
         icon_path: Some(registry::icon_path(&rec.id)?),
     })
 }
