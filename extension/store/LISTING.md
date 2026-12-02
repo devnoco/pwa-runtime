@@ -64,14 +64,15 @@ Host permissions: none. Remote code: **No**, all code is in the package.
 ## Notes for reviewers
 
 ```
-This extension needs the PWA Runtime program on the same Windows PC.
+No account or credentials are needed. This extension depends on the PWA Runtime program, which must be installed on the same Windows PC.
 
 1. Download pwa-runtime-<version>-win-x64.zip from https://github.com/devnoco/pwa-runtime/releases/latest and extract it.
 2. In that folder run:  .\pwa-runtime.exe setup   (per-user, no admin rights)
    setup registers the native messaging host for this extension's store ID.
 3. Open https://memo.devnoco.com/ (an installable PWA) and click the extension button.
 4. Click "Install as app" and confirm the Windows dialog. The app appears in the Start menu and opens in its own window.
-5. Without step 2, the popup shows how to install PWA Runtime instead.
+5. Sites without a web app manifest install too, for example https://news.ycombinator.com/ (named after the page title).
+6. Without step 2, the popup explains that PWA Runtime is missing and offers a download button.
 
 Remove it with: pwa-runtime setup --uninstall --purge-apps
 ```
