@@ -14,11 +14,19 @@ use crate::UserEvent;
 #[derive(Clone)]
 pub struct HubControl {
     proxy: EventLoopProxy<UserEvent>,
+    survey: crate::memory::Survey,
 }
 
 impl HubControl {
-    pub(crate) fn new(proxy: EventLoopProxy<UserEvent>) -> Self {
-        Self { proxy }
+    pub(crate) fn new(proxy: EventLoopProxy<UserEvent>, survey: crate::memory::Survey) -> Self {
+        Self { proxy, survey }
+    }
+
+    /// Which engine processes serve which app, as of the last survey (`None` before the first one), and
+    /// asks the hub for a new survey. Asking every few seconds keeps it current.
+    pub fn process_owners(&self) -> Option<crate::memory::ProcessOwners> {
+        let _ = self.proxy.send_event(UserEvent::SurveyProcesses);
+        self.survey.lock().ok()?.clone()
     }
 
     pub fn open_app(&self, app_id: &str) {
@@ -102,6 +110,10 @@ impl PanelWindow {
             webview,
             panel,
         })
+    }
+
+    pub(crate) fn webview(&self) -> &WebView {
+        &self.webview
     }
 
     pub(crate) fn id(&self) -> WindowId {

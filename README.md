@@ -33,7 +33,7 @@ Needs Windows 10/11 (x64) and the WebView2 Runtime, which Windows 11 includes. T
 
 - **Apps of their own**: each app opens from the Start menu in its own window, with its own sign-ins and data. Sites without a web app manifest install too, with the page's title and icon.
 - **Sleep when minimized**: a minimized app sleeps after 30 seconds and its WebView2 processes stop; when every app sleeps, the engine stops too. Apps that are playing sound, using the camera, microphone or screen sharing, or downloading a file stay awake until they finish.
-- **A manager**: open apps, apply name and icon updates from the site, rename an app or change its icon, see the storage each app uses and clear caches.
+- **A manager**: open apps, see how much memory each open app uses, choose how soon each app sleeps, apply name and icon updates from the site, rename an app or change its icon, see the storage each app uses and clear caches.
 - **Keys for the missing toolbar**: Alt+Left/Right and the mouse's back and forward buttons go back and forward, F5 reloads, and Alt+Home returns to the app's start page.
 - **You stay in control**: the window title always shows which site the app comes from, and nothing installs without your confirmation.
 - **Small and open**: built on WebView2, the engine Windows already has; signed self-updates; MIT or Apache-2.0.

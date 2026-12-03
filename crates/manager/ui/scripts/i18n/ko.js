@@ -7,6 +7,7 @@ export default {
   "page.title": "설치한 앱",
   "page.summary.using": ({ total, open }) => `${total}개 중 ${open}개를 쓰고 있어요`,
   "page.summary.installed": ({ total }) => `${total}개 설치돼 있어요`,
+  "page.summary.memory": ({ size }) => `메모리 ${size}`,
   "list.label": "앱 목록",
 
   "state.active": "실행 중",
@@ -31,6 +32,7 @@ export default {
   "actions.changeIconDetail": "PNG, JPG, ICO 등",
   "actions.resetIcon": "사이트 아이콘으로 되돌리기",
   "actions.sleepAfter": "자동으로 메모리 비우기",
+  "actions.memory": "메모리",
   "actions.data": "데이터",
   "actions.delete": "삭제",
   "actions.openApp": "앱 열기",

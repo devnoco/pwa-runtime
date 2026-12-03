@@ -13,11 +13,21 @@ use crate::disk_cache::DiskCache;
 use crate::runtime_updater::RuntimeUpdater;
 
 /// What the manager asks of the hub and of Windows: separated so tests can replace them.
+/// Memory in bytes: each open app's own processes, and the engine and hub they share.
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct Memory {
+    pub apps: HashMap<String, u64>,
+    pub shared: u64,
+}
+
 pub trait HubActions {
     fn open_app(&self, app_id: &str);
     fn sleep_idle(&self);
     /// Tells the hub an app's new hibernate delay (0: never), so an open window uses it at once.
     fn set_hibernate_after(&self, app_id: &str, secs: u64);
+    /// Memory each open app's own processes use, and what the shared engine and the hub use, in bytes.
+    /// `None` until the hub has answered once; each call also asks it for a fresh answer.
+    fn memory(&self) -> Option<Memory>;
     /// Asks the user for an image file; `None` when they cancel.
     fn pick_image(&self) -> Result<Option<PathBuf>>;
 }
@@ -34,6 +44,25 @@ impl HubActions for pwa_runtime_core::HubControl {
     fn set_hibernate_after(&self, app_id: &str, secs: u64) {
         let after = (secs > 0).then(|| std::time::Duration::from_secs(secs));
         pwa_runtime_core::HubControl::set_hibernate_after(self, app_id, after);
+    }
+
+    fn memory(&self) -> Option<Memory> {
+        use pwa_runtime_core::memory::private_working_set;
+        let owners = self.process_owners()?;
+        let sum = |pids: &[u32]| {
+            pids.iter()
+                .filter_map(|&pid| private_working_set(pid))
+                .sum::<u64>()
+        };
+        Some(Memory {
+            apps: owners
+                .apps
+                .iter()
+                .map(|(id, pids)| (id.clone(), sum(pids)))
+                .collect(),
+            // The hub itself counts with the engine: it is what keeps the apps running.
+            shared: sum(&owners.shared) + private_working_set(std::process::id()).unwrap_or(0),
+        })
     }
 
     fn pick_image(&self) -> Result<Option<PathBuf>> {
@@ -76,7 +105,7 @@ impl Commands {
 
     fn dispatch(&mut self, request: &Value, hub: &dyn HubActions) -> Result<Value> {
         match request.get("cmd").and_then(Value::as_str).unwrap_or("") {
-            "overview" => self.overview(),
+            "overview" => self.overview(hub),
             "open" => {
                 let id = installed_app(request)?;
                 hub.open_app(&id);
@@ -128,7 +157,7 @@ impl Commands {
         result
     }
 
-    fn overview(&mut self) -> Result<Value> {
+    fn overview(&mut self, hub: &dyn HubActions) -> Result<Value> {
         // Sizes are measured off the UI thread; until the first result arrives the UI shows them as pending.
         let measured = self.disk.get();
         let sizes_ready = measured.is_some();
@@ -187,6 +216,8 @@ impl Commands {
         data["runtime"] = self.runtime.status();
         data["cleanable"] = serde_json::to_value(usage.cleanable)?;
         data["sizesReady"] = json!(sizes_ready);
+        // Memory of open apps; null until the hub has answered once.
+        data["memory"] = serde_json::to_value(hub.memory())?;
         let measured_apps: Vec<&str> = overview
             .apps
             .iter()
@@ -284,6 +315,9 @@ mod tests {
             self.calls
                 .borrow_mut()
                 .push(format!("sleep-after {app_id} {secs}"));
+        }
+        fn memory(&self) -> Option<Memory> {
+            None
         }
         fn pick_image(&self) -> Result<Option<PathBuf>> {
             self.calls.borrow_mut().push("pick".into());

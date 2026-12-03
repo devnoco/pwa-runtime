@@ -12,6 +12,7 @@ Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTI
 
 ### Added
 
+- The manager shows how much memory each open app uses, next to its address and in its menu, and the total PWA Runtime uses at the top. The engine processes the apps share are counted in the total.
 - Each app can wait longer before it sleeps, or never sleep: choose 30 seconds, 1, 5 or 15 minutes, an hour or never in the manager ("Sleep after"), or run `pwa-runtime sleep-after <id> <seconds>`. An open app uses the new delay right away when it is changed in the manager.
 
 ## [0.2.5] - 2026-12-03

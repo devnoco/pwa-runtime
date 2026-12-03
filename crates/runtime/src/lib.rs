@@ -18,6 +18,7 @@ mod activity;
 mod history_keys;
 pub mod hub;
 pub mod locale;
+pub mod memory;
 pub mod panel;
 mod placement;
 pub mod policy;
@@ -111,6 +112,8 @@ pub(crate) enum UserEvent {
     SleepIdle,
     /// An app's hibernate delay changed (`None`: never). Applies to its open window right away.
     SetHibernateAfter(String, Option<Duration>),
+    /// Find out which engine processes serve which app (for the manager's memory figures).
+    SurveyProcesses,
     /// Open a panel (the manager).
     OpenPanel,
     /// IPC message from a panel page.
@@ -592,6 +595,8 @@ struct Host {
     panel_spec: Option<PanelSpec>,
     panel: Option<panel::PanelWindow>,
     control: HubControl,
+    /// The latest answer to "which engine process serves which app", shared with `control`.
+    survey: memory::Survey,
     /// Hub state file (read by the manager). Not rewritten when the content is unchanged.
     state_file: Option<PathBuf>,
     last_state: String,
@@ -716,6 +721,37 @@ impl Host {
         }
     }
 
+    /// Starts finding out which engine processes serve which open app; the answer lands in `survey`.
+    /// Sleeping apps have no WebView and so no processes of their own.
+    fn survey_processes(&self) {
+        let main_frames: HashMap<u32, String> = self
+            .apps
+            .values()
+            .filter_map(|app| {
+                let id = memory::main_frame_id(app.webview.as_ref()?)?;
+                Some((id, app.config.app_id.clone()))
+            })
+            .collect();
+        // Any live WebView reaches the shared engine; with every app asleep, the manager's does.
+        let Some(any) = self
+            .apps
+            .values()
+            .find_map(|app| app.webview.as_ref())
+            .or_else(|| self.panel.as_ref().map(|p| p.webview()))
+        else {
+            return;
+        };
+        let survey = self.survey.clone();
+        let started = memory::survey(any, main_frames, move |owners| {
+            if let Ok(mut latest) = survey.lock() {
+                *latest = Some(owners);
+            }
+        });
+        if let Err(e) = started {
+            warn!("cannot tell which engine process serves which app: {e}");
+        }
+    }
+
     fn open_panel(&mut self, target: &EventLoopWindowTarget<UserEvent>) {
         if let Some(panel) = &self.panel {
             panel.focus();
@@ -794,8 +830,10 @@ fn serve(
             }
         })?;
     }
+    let survey = memory::Survey::default();
     let mut host = Host {
-        control: HubControl::new(proxy.clone()),
+        control: HubControl::new(proxy.clone(), survey.clone()),
+        survey,
         proxy,
         contexts: HashMap::new(),
         apps: HashMap::new(),
@@ -873,6 +911,7 @@ fn serve(
                     }
                 }
             }
+            Event::UserEvent(UserEvent::SurveyProcesses) => host.survey_processes(),
             Event::UserEvent(UserEvent::SetHibernateAfter(id, after)) => {
                 if let Some(app) = apps.values_mut().find(|a| a.config.app_id == id) {
                     info!("[{id}] hibernate after: {after:?}");

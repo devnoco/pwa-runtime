@@ -145,7 +145,7 @@ function manage(app) {
       onChangeIcon: setIcon("pickIcon", "toast.iconChanged"),
       onResetIcon: setIcon("resetIcon", "toast.iconReset"),
       onDelete: confirmDelete,
-    }, { sizesReady: latest.sizesReady }),
+    }, { sizesReady: latest.sizesReady, memoryBytes: latest.memory?.apps[app.id] }),
   );
 }
 
@@ -186,7 +186,7 @@ function cleanUp() {
 
 function render(overview) {
   latest = overview;
-  renderSummary(view.summary, overview.apps);
+  renderSummary(view.summary, overview.apps, overview.memory);
   if (overview.apps.length) renderAppList(view.list, overview, { onOpen: openApp, onSelect: manage });
   else renderEmptyState(view.list);
   renderDamagedNotice(view.damaged, overview.damaged);

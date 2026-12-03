@@ -1,6 +1,6 @@
 import { t } from "../i18n/index.js";
 import { h, mount } from "../dom.js";
-import { hostOf } from "../format.js";
+import { formatBytes, hostOf } from "../format.js";
 import { badgeTone, isOpen, stateLabel } from "../app-state.js";
 import { appIcon } from "./app-icon.js";
 import { moreIcon } from "./icons.js";
@@ -14,7 +14,7 @@ function updateBadge(app) {
   return app.update ? h("span", { class: "badge badge--active" }, t("app.updateBadge")) : null;
 }
 
-function row(app, icon, { onOpen, onSelect }) {
+function row(app, icon, memoryBytes, { onOpen, onSelect }) {
   const open = h(
     "button",
     {
@@ -63,12 +63,21 @@ function row(app, icon, { onOpen, onSelect }) {
       "div",
       { class: "app-row__text" },
       h("div", { class: "app-row__title" }, h("span", { class: "app-row__name" }, app.name), badge(app.state), updateBadge(app)),
-      h("div", { class: "app-row__sub" }, hostOf(app.origin)),
+      h("div", { class: "app-row__sub" }, subtitle(app, memoryBytes)),
     ),
     h("div", { class: "app-row__actions" }, open, more),
   );
 }
 
-export function renderAppList(container, { apps, icons }, handlers) {
-  mount(container, h("ul", { class: "app-list" }, ...apps.map((app) => row(app, icons[app.id], handlers))));
+/** The site, and for an open app the memory its own processes use now. */
+function subtitle(app, memoryBytes) {
+  const host = hostOf(app.origin);
+  return isOpen(app.state) && memoryBytes ? `${host} · ${formatBytes(memoryBytes)}` : host;
+}
+
+export function renderAppList(container, { apps, icons, memory }, handlers) {
+  mount(
+    container,
+    h("ul", { class: "app-list" }, ...apps.map((app) => row(app, icons[app.id], memory?.apps[app.id], handlers))),
+  );
 }

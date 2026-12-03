@@ -7,6 +7,7 @@ export default {
   "page.title": "Installed apps",
   "page.summary.using": ({ total, open }) => `${open} of ${apps(total)} in use`,
   "page.summary.installed": ({ total }) => `${apps(total)} installed`,
+  "page.summary.memory": ({ size }) => `${size} of memory`,
   "list.label": "App list",
 
   "state.active": "Running",
@@ -31,6 +32,7 @@ export default {
   "actions.changeIconDetail": "PNG, JPG, ICO and more",
   "actions.resetIcon": "Use the site's icon",
   "actions.sleepAfter": "Sleep after",
+  "actions.memory": "Memory",
   "actions.data": "Data",
   "actions.delete": "Delete",
   "actions.openApp": "Open app",
