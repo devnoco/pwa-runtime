@@ -80,6 +80,7 @@ impl PanelWindow {
         let ipc = proxy.clone();
         let builder = WebViewBuilder::new_with_web_context(context)
             .with_profile_name(panel.profile())
+            .with_additional_browser_args(crate::BROWSER_ARGS)
             .with_devtools(cfg!(debug_assertions))
             .with_initialization_script(crate::theme_color::SCRIPT)
             .with_ipc_handler(move |request| {

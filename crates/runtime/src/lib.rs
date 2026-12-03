@@ -52,6 +52,15 @@ pub const SETTLE_BEFORE_UNLOAD: Duration = Duration::from_secs(1);
 const BLANK: &str = "about:blank";
 
 /// How to run one app.
+/// WebView2 browser process arguments for every WebView, apps and the manager alike: WebViews that share a
+/// data directory must be created with the same arguments.
+/// - wry's defaults: no out-of-process Office and PDF UI, no SmartScreen.
+/// - No DirectComposition: each window draws into its own swap chain instead of a composition surface. With
+///   five apps open this took the GPU process from about 140 to 28 MiB and the whole engine below Chrome
+///   with the same sites (docs/benchmarks), with the same pixels on screen.
+pub const BROWSER_ARGS: &str =
+    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-direct-composition";
+
 #[derive(Debug, Clone)]
 pub struct AppConfig {
     /// Start URL (already validated).
@@ -63,7 +72,7 @@ pub struct AppConfig {
     pub profile: Option<String>,
     /// Hibernate this long after minimizing (at least `MIN_HIBERNATE_AFTER`). `None` disables hibernation.
     pub hibernate_after: Option<Duration>,
-    /// Extra WebView2 browser process arguments; `None` uses wry's defaults. (Apps sharing a data directory must use the same value.)
+    /// WebView2 browser process arguments; `None` uses [`BROWSER_ARGS`]. (Apps sharing a data directory must use the same value.)
     pub browser_args: Option<String>,
     /// Initial window size (logical pixels), used until the window has a remembered placement.
     pub window_size: (u32, u32),
@@ -255,9 +264,12 @@ impl AppWindow {
         if let Some(profile) = &self.config.profile {
             builder = builder.with_profile_name(profile.clone());
         }
-        if let Some(args) = &self.config.browser_args {
-            builder = builder.with_additional_browser_args(args.clone());
-        }
+        builder = builder.with_additional_browser_args(
+            self.config
+                .browser_args
+                .clone()
+                .unwrap_or_else(|| BROWSER_ARGS.into()),
+        );
         let webview = builder
             .build(&self.window)
             .context("failed to create WebView2")?;
