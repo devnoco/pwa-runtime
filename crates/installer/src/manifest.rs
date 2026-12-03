@@ -83,10 +83,18 @@ pub(crate) fn user_agent() -> &'static str {
 /// GET with a size limit. Returns the body and the final URL after redirects.
 fn http_get(url: &Url, limit: u64) -> Result<(Vec<u8>, Url)> {
     use ureq::ResponseExt;
+    use ureq::tls::{RootCerts, TlsConfig};
     // An https request may not be redirected down to http (local network, localhost).
+    // Certificates are checked by Windows, like the browser does: some sites chain to roots that only
+    // the Windows store has (partner.microsoft.com), and company networks add their own.
     let mut res = ureq::get(url.as_str())
         .header("User-Agent", user_agent())
         .config()
+        .tls_config(
+            TlsConfig::builder()
+                .root_certs(RootCerts::PlatformVerifier)
+                .build(),
+        )
         .https_only(url.scheme() == "https")
         .build()
         .call()

@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Fixed
+
+- Sites whose certificate Windows trusts but the runtime's built-in list didn't (for example partner.microsoft.com) install again, instead of failing with "invalid peer certificate: UnknownIssuer". Certificates are now checked by Windows, the same way the browser does.
+
 ## [0.2.1] - 2026-12-02
 
 ### Fixed
