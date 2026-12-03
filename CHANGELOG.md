@@ -14,6 +14,10 @@ Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTI
 
 - Open apps use about 100 MiB less memory: with five apps open, the engine's graphics process dropped from about 140 to 28 MiB, and PWA Runtime now uses less than Chrome with the same sites. Pages look and play video the same.
 
+### Fixed
+
+- Signing in through a popup ("Continue with Google" in Notion, for example) works: popups that a page opens with a size now open as a popup of the app, which can hand the sign-in back to it, instead of in the default browser. Links that open a new tab still go to the default browser.
+
 ## [0.2.2] - 2026-12-03
 
 ### Changed

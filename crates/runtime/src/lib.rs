@@ -199,6 +199,7 @@ impl AppWindow {
         let started = Instant::now();
         let wid = self.window.id();
         let app_id = self.config.app_id.clone();
+        let popup_app_id = app_id.clone();
         let origin = self.origin.clone();
         let nav_origin = self.origin.clone();
         let title_proxy = proxy.clone();
@@ -244,8 +245,17 @@ impl AppWindow {
                 }
             })
             .with_navigation_handler(move |target| nav_origin.allow_navigation(&target))
-            .with_new_window_req_handler(move |target, _features| {
-                // New windows never open inside the app. Only http(s) goes to the default browser.
+            .with_new_window_req_handler(move |target, features| {
+                // Sign-in popups ("Continue with Google") are opened with a size and report back through
+                // window.opener, which a browser tab can't do. They open as a popup of this app, in its
+                // profile. Some open about:blank first and set the address afterwards.
+                let popup = features.size.is_some()
+                    && (target == BLANK || origin.is_external_openable(&target));
+                if popup {
+                    info!("[{popup_app_id}] popup: {}", policy::redact_url(&target));
+                    return NewWindowResponse::Allow;
+                }
+                // Other new windows (links to new tabs) open in the default browser, http(s) only.
                 if origin.is_external_openable(&target) {
                     if let Err(e) = open::that_detached(&target) {
                         warn!(
