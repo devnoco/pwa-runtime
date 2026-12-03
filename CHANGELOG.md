@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Fixed
+
+- Manifest and icon addresses written with `&amp;` in the page (Google Maps, for example) are read the way a browser reads them, so the manifest is fetched with the query the site meant.
+
 ## [0.2.3] - 2026-12-03
 
 ### Added

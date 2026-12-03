@@ -232,11 +232,11 @@ fn page_name(html: &str) -> Option<String> {
     ]
     .into_iter()
     .flatten()
-    .map(|raw| clean_text(&decode_entities(&raw)))
+    .map(|text| clean_text(&text))
     .find(|name| !name.is_empty() && !name.contains('\u{FFFD}'))
 }
 
-/// The text of the page's `<title>`.
+/// The text of the page's `<title>`, with character references decoded.
 fn title_text(html: &str) -> Option<String> {
     let markup = strip_elements(
         html,
@@ -246,7 +246,7 @@ fn title_text(html: &str) -> Option<String> {
     let open = find_open_tag(&lower, "title", 0)?;
     let start = open + lower[open..].find('>')? + 1;
     let end = start + lower[start..].find("</title")?;
-    Some(markup[start..end].to_string())
+    Some(decode_entities(&markup[start..end]))
 }
 
 /// Icons the page declares with `<link rel="icon">`, `rel="shortcut icon"` or `rel="apple-touch-icon"`.
@@ -527,6 +527,8 @@ fn tags<'a>(html: &'a str, name: &str) -> impl Iterator<Item = &'a str> {
     })
 }
 
+/// The value of attribute `name` in `tag`, with character references decoded the way a browser reads it:
+/// `href="/manifest?a=1&amp;b=2"` is `/manifest?a=1&b=2`.
 fn attr(tag: &str, name: &str) -> Option<String> {
     let lower = tag.to_ascii_lowercase();
     let mut from = 0;
@@ -546,7 +548,7 @@ fn attr(tag: &str, name: &str) -> Option<String> {
                     .find(|c: char| c.is_ascii_whitespace() || c == '>')
                     .unwrap_or(body.len()),
             };
-            return Some(body[..end].to_string());
+            return Some(decode_entities(&body[..end]));
         }
         from = at + name.len();
     }
@@ -572,6 +574,24 @@ mod tests {
             None
         );
         assert_eq!(find_manifest_href("<html></html>"), None);
+        // Google Maps writes its manifest query with &amp;, which a browser reads as &.
+        assert_eq!(
+            find_manifest_href(
+                r#"<link rel="manifest" href="/maps/manifest?source=ttpwa&amp;hl=ko">"#
+            )
+            .as_deref(),
+            Some("/maps/manifest?source=ttpwa&hl=ko")
+        );
+        assert_eq!(
+            page_name(r#"<meta name="application-name" content="Fish &amp;amp; Chips">"#)
+                .as_deref(),
+            Some("Fish &amp; Chips"),
+            "decoded once, like a browser"
+        );
+        assert_eq!(
+            page_name("<title>Tom &amp; Jerry</title>").as_deref(),
+            Some("Tom & Jerry")
+        );
         assert_eq!(
             edge_user_agent("158"),
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) \
