@@ -12,7 +12,12 @@ function entries(apps, iconColors) {
     .sort((a, b) => b.bytes - a.bytes);
 }
 
-function colored(tag, className, color) {
+function colored(tag, className, { color, gray }) {
+  if (gray !== undefined) {
+    const node = h(tag, { class: `${className} app-color--gray` });
+    node.style.setProperty("--gray", String(gray));
+    return node;
+  }
   const node = h(tag, { class: `${className} app-color` });
   node.style.setProperty("--app", color);
   return node;

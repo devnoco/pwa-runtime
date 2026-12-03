@@ -22,6 +22,11 @@
   background: oklch(from var(--app) clamp(var(--app-l-min), l, var(--app-l-max)) c h);
 }
 
+/* A black-and-white icon: a gray at --gray (0 darkest … 1 lightest) within the theme's gray range. */
+.app-color--gray {
+  background: oklch(calc(var(--gray-l-min) + var(--gray) * (var(--gray-l-max) - var(--gray-l-min))) 0 0);
+}
+
 .storage__segment {
   height: 100%;
 }

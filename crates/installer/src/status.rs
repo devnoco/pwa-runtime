@@ -150,15 +150,31 @@ pub fn icon_data_url(id: &str, size: u32) -> Option<String> {
     image_data_url(&registry::icon_path(id).ok()?, size)
 }
 
-/// The main color of an app's icon as `#rrggbb`, or `None` for an icon that is mostly black, white
-/// or gray. The manager colors the app with it in its storage chart, so the app is recognizable by color.
+/// The main color of an app's icon as `#rrggbb`. An icon that is mostly black, white or gray gives a
+/// gray as light as the icon is on average, so a white icon with a black mark is light gray. The manager
+/// colors the app with it in its storage chart, so the app is recognizable by color.
 pub fn icon_color(id: &str) -> Option<String> {
     let img = image::open(registry::icon_path(id).ok()?).ok()?;
-    let [r, g, b] = dominant_color(
-        &img.resize_exact(32, 32, image::imageops::FilterType::Triangle)
-            .to_rgba8(),
-    )?;
+    let img = img
+        .resize_exact(32, 32, image::imageops::FilterType::Triangle)
+        .to_rgba8();
+    let [r, g, b] = dominant_color(&img).or_else(|| gray_level(&img).map(|v| [v; 3]))?;
     Some(format!("#{r:02x}{g:02x}{b:02x}"))
+}
+
+/// Average brightness of the icon's opaque pixels: the mix of its white and black.
+fn gray_level(img: &image::RgbaImage) -> Option<u8> {
+    let (sum, count) =
+        img.pixels()
+            .filter(|p| p.0[3] >= 200)
+            .fold((0u32, 0u32), |(sum, count), p| {
+                let [r, g, b, _] = p.0;
+                (
+                    sum + (u32::from(r) + u32::from(g) + u32::from(b)) / 3,
+                    count + 1,
+                )
+            });
+    (count > 0).then(|| (sum / count) as u8)
 }
 
 /// Average color of the strongest band of hue, weighting each pixel by how colorful it is.
@@ -268,6 +284,29 @@ mod tests {
             img.put_pixel(x, 0, image::Rgba([0x00, 0x80, 0xFF, 255]));
         }
         assert_eq!(dominant_color(&img), Some([0xFF, 0x00, 0x33]));
+    }
+
+    #[test]
+    fn a_colorless_icon_is_as_light_as_its_mix_of_white_and_black() {
+        let fill = |rgba: [u8; 4]| image::RgbaImage::from_pixel(32, 32, image::Rgba(rgba));
+        assert_eq!(gray_level(&fill([0, 0, 0, 255])), Some(0));
+        assert_eq!(gray_level(&fill([255, 255, 255, 255])), Some(255));
+        // A white icon with a black quarter: three parts white, one part black.
+        let mut img = fill([255, 255, 255, 255]);
+        for x in 0..16 {
+            for y in 0..16 {
+                img.put_pixel(x, y, image::Rgba([0, 0, 0, 255]));
+            }
+        }
+        assert_eq!(gray_level(&img), Some(191));
+        // Transparent pixels are not part of the icon.
+        for x in 16..32 {
+            for y in 0..32 {
+                img.put_pixel(x, y, image::Rgba([255, 255, 255, 0]));
+            }
+        }
+        assert_eq!(gray_level(&img), Some(127));
+        assert_eq!(gray_level(&fill([0, 0, 0, 0])), None);
     }
 
     #[test]

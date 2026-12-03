@@ -14,6 +14,9 @@
   /* Lightness range an app's icon color is kept in, so it shows on the card (OKLCH L). */
   --app-l-min: 0.5;
   --app-l-max: 0.72;
+  /* Lightness range for apps with a black-and-white icon. Grays can't clash in hue, so it is wider. */
+  --gray-l-min: 0.38;
+  --gray-l-max: 0.82;
   /* Colors for apps whose icon has none, validated as a set in this order (see scripts/series-colors.js). */
   --series-1: #257de0;
   --series-2: #f47230;
@@ -54,6 +57,8 @@
     --danger-soft: #3a1f22;
     --app-l-min: 0.6;
     --app-l-max: 0.8;
+    --gray-l-min: 0.45;
+    --gray-l-max: 0.9;
     --series-1: #338ced;
     --series-2: #e76624;
     --series-3: #00a888;
