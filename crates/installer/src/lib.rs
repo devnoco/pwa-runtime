@@ -117,12 +117,18 @@ pub fn install(info: &ManifestInfo, opts: &InstallOptions) -> Result<AppRecord> 
         info!("[{id}] the site has no usable icon; drawing a letter icon");
         letter_icon::write(&info.name, &id, &icon_path);
     }
+    // Reinstalling keeps a desktop shortcut the app already had, even when not asked for again.
+    let had_desktop = shortcut::desktop_dir().is_some_and(|d| {
+        previous_links
+            .iter()
+            .any(|lnk| lnk.parent() == Some(d.as_path()))
+    });
     let links = replace_shortcuts(
         &previous_links,
         &id,
         &info.name,
         &info.start_url,
-        opts.desktop_shortcut,
+        opts.desktop_shortcut || had_desktop,
     )?;
     let created = links.created.clone();
 

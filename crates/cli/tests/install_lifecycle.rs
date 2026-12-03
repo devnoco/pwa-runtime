@@ -86,6 +86,7 @@ impl Profile {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("Local")).unwrap();
         std::fs::create_dir_all(dir.join("Roaming")).unwrap();
+        std::fs::create_dir_all(dir.join("Desktop")).unwrap();
         Self { dir }
     }
 
@@ -94,6 +95,8 @@ impl Profile {
             .args(args)
             .env("LOCALAPPDATA", self.dir.join("Local"))
             .env("APPDATA", self.dir.join("Roaming"))
+            // The desktop is %USERPROFILE%\Desktop.
+            .env("USERPROFILE", &self.dir)
             .output()
             .unwrap()
     }
@@ -231,6 +234,19 @@ fn a_site_without_a_manifest_installs_as_a_website() {
     let state = std::fs::read_to_string(p.app_dir().join("update.json")).unwrap();
     assert!(state.contains(r#""pending": null"#), "{state}");
     p.ok(&["uninstall", APP_ID, "--yes"]);
+}
+
+#[test]
+fn reinstalling_keeps_the_desktop_shortcut() {
+    let (site, p) = (Site::start("Alpha"), Profile::new("keep-desktop"));
+    let desktop_link = p.dir.join(r"Desktop\Alpha.lnk");
+    p.ok(&["install", "--url", &site.base, "--desktop", "--yes"]);
+    assert!(desktop_link.exists());
+
+    p.ok(&["install", "--url", &site.base, "--replace", "--yes"]);
+    assert!(desktop_link.exists(), "kept without --desktop");
+    p.ok(&["uninstall", APP_ID, "--yes"]);
+    assert!(!desktop_link.exists());
 }
 
 #[test]
