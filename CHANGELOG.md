@@ -10,6 +10,8 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.2.2] - 2026-12-03
+
 ### Changed
 
 - The manager's storage chart fills in as sizes are measured: each app appears as soon as its folder is measured, its bar grows and its size counts up, with a spinner beside the total until all are done. Deleting an app no longer starts the measurement over.
@@ -83,7 +85,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/devnoco/pwa-runtime/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/devnoco/pwa-runtime/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/devnoco/pwa-runtime/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/devnoco/pwa-runtime/compare/v0.1.1...v0.1.2
