@@ -1,24 +1,28 @@
 {
-  "date": "2026-12-03T10:53:51",
+  "date": "2026-12-03T14:58:46",
   "os": "Microsoft Windows 11 Pro 10.0.26200",
   "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
   "memoryGiB": 15.7,
-  "pwaRuntime": "pwa-runtime 0.2.2",
+  "pwaRuntime": "pwa-runtime 0.2.3",
   "webview2": "158.0.4370.45",
   "edge": "158.0.4370.45",
   "chrome": "158.0.8127.107",
+  "phases": [
+    "memory",
+    "cold",
+    "resume"
+  ],
   "sites": [
     "https://excalidraw.com/",
     "https://devdocs.io/",
     "https://squoosh.app/",
     "https://en.wikipedia.org/wiki/Main_Page",
-    "https://news.ycombinator.com/"
+    "https://news.ycombinator.com/",
+    "https://www.youtube.com/",
+    "https://www.google.com/maps"
   ],
   "runs": 3,
   "coldRuns": 5,
   "settleSeconds": 60,
-  "minimizedSeconds": 60,
-  "phases": [
-    "memory"
-  ]
+  "minimizedSeconds": 60
 }

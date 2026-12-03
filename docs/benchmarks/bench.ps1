@@ -23,7 +23,9 @@ param(
     'https://devdocs.io/',
     'https://squoosh.app/',
     'https://en.wikipedia.org/wiki/Main_Page',
-    'https://news.ycombinator.com/'
+    'https://news.ycombinator.com/',
+    'https://www.youtube.com/',
+    'https://www.google.com/maps'
   ),
   [ValidateSet('pwa-runtime', 'edge', 'chrome')][string[]]$Products = @('pwa-runtime', 'edge', 'chrome'),
   [ValidateSet('memory', 'cold', 'resume')][string[]]$Phases = @('memory', 'cold', 'resume'),
