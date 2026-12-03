@@ -10,6 +10,8 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.2.3] - 2026-12-03
+
 ### Added
 
 - Apps can be renamed in the manager or with `pwa-runtime rename <id> <name>`, and given back the site's name with `--reset`. The Start menu and desktop shortcuts follow, and the site's own name changes are no longer offered over a name you chose.
@@ -100,7 +102,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/devnoco/pwa-runtime/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/devnoco/pwa-runtime/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/devnoco/pwa-runtime/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/devnoco/pwa-runtime/compare/v0.1.2...v0.2.0
