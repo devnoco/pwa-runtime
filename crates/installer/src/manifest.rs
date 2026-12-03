@@ -76,8 +76,26 @@ pub struct ManifestInfo {
     pub icons: Vec<IconRef>,
 }
 
+/// The User-Agent of the Edge engine the app will run in. Sites answer an unknown client differently: YouTube
+/// Music sends a "browser not supported" page without its manifest, which then installs as a website named
+/// after that page. Asking as the engine that will show the app gets the page the app will show.
 pub(crate) fn user_agent() -> &'static str {
-    concat!("pwa-runtime/", env!("CARGO_PKG_VERSION"))
+    static AGENT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    AGENT.get_or_init(|| {
+        let major = pwa_runtime_core::webview_version()
+            .ok()
+            .and_then(|v| v.split('.').next().map(str::to_owned))
+            .unwrap_or_else(|| "140".into());
+        edge_user_agent(&major)
+    })
+}
+
+/// Edge's reduced User-Agent string: only the major version is real.
+fn edge_user_agent(major: &str) -> String {
+    format!(
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) \
+         Chrome/{major}.0.0.0 Safari/537.36 Edg/{major}.0.0.0"
+    )
 }
 
 /// GET with a size limit. Returns the body and the final URL after redirects.
@@ -554,6 +572,11 @@ mod tests {
             None
         );
         assert_eq!(find_manifest_href("<html></html>"), None);
+        assert_eq!(
+            edge_user_agent("158"),
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) \
+             Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+        );
         assert_eq!(
             find_manifest_href(
                 r#"<!-- <link rel="manifest" href="/old.json"> --><link rel="manifest" href="/new.json">"#

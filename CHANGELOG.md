@@ -17,6 +17,7 @@ Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTI
 ### Fixed
 
 - Signing in through a popup ("Continue with Google" in Notion, for example) works: popups that a page opens with a size now open as a popup of the app, which can hand the sign-in back to it, instead of in the default browser. Links that open a new tab still go to the default browser.
+- Sites that turn away unknown browsers install as themselves: YouTube Music installed as a website named "Your browser is no longer supported". The runtime now asks for pages as the Edge engine the app runs in.
 
 ## [0.2.2] - 2026-12-03
 
