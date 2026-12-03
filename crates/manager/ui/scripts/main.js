@@ -14,6 +14,7 @@ import { renderEmptyState } from "./components/empty-state.js";
 import { openSheet } from "./components/sheet.js";
 import { appActions } from "./components/app-actions.js";
 import { deleteConfirm } from "./components/delete-confirm.js";
+import { renameForm } from "./components/rename-form.js";
 import { updateConfirm } from "./components/update-confirm.js";
 import { cleanupOptions } from "./components/cleanup-options.js";
 
@@ -98,6 +99,24 @@ function manage(app) {
     });
   };
 
+  const renamed = (reply, done) => {
+    toast(reply.ok ? t(done, { name: reply.name }) : errorText(reply));
+    if (reply.ok) sheet.close();
+    refresh();
+  };
+
+  const rename = () =>
+    sheet.show(
+      renameForm(app, {
+        onCancel: sheet.close,
+        onConfirm: (name, button) =>
+          withBusy(button, async () => renamed(await request("rename", { appId: app.id, name }), "toast.renamed")),
+      }),
+    );
+
+  const resetName = (event) =>
+    withBusy(event.currentTarget, async () => renamed(await request("resetName", { appId: app.id }), "toast.nameReset"));
+
   sheet.show(
     appActions(app, latest.icons[app.id], {
       onOpen: () => {
@@ -105,6 +124,8 @@ function manage(app) {
         openApp(app);
       },
       onUpdate: confirmUpdate,
+      onRename: rename,
+      onResetName: resetName,
       onChangeIcon: setIcon("pickIcon", "toast.iconChanged"),
       onResetIcon: setIcon("resetIcon", "toast.iconReset"),
       onDelete: confirmDelete,

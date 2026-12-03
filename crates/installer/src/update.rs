@@ -91,6 +91,19 @@ pub(crate) fn drop_pending_icon(id: &str) -> Result<()> {
     Ok(())
 }
 
+/// Forgets a waiting rename once the user named the app themselves. A waiting icon change stays.
+pub(crate) fn drop_pending_name(id: &str) -> Result<()> {
+    let mut state = load_state(id);
+    if state.pending.as_ref().is_some_and(|p| p.name.is_some()) {
+        state.pending = state
+            .pending
+            .map(|p| Pending { name: None, ..p })
+            .filter(|p| !p.is_empty());
+        save_state(id, &state)?;
+    }
+    Ok(())
+}
+
 /// Checks only if a day has passed since the last check. After a failure it also waits a day.
 pub fn check_if_due(id: &str) {
     let state = load_state(id);
@@ -136,7 +149,8 @@ pub fn check(id: &str) -> Result<Option<Pending>> {
                 .filter(|info| info.manifest_url.is_some())
                 .ok_or(recorded)
         })?;
-    let name = (info.name != rec.name).then(|| info.name.clone());
+    // A name the user gave stays; the site's name is not offered over it.
+    let name = (!rec.custom_name && info.name != rec.name).then(|| info.name.clone());
 
     let next_icon = next_icon_path(id)?;
     // An icon the user picked stays; the site's icon is not offered over it.

@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Added
+
+- Apps can be renamed in the manager or with `pwa-runtime rename <id> <name>`, and given back the site's name with `--reset`. The Start menu and desktop shortcuts follow, and the site's own name changes are no longer offered over a name you chose.
+
 ### Changed
 
 - Open apps use about 100 MiB less memory: with five apps open, the engine's graphics process dropped from about 140 to 28 MiB, and PWA Runtime now uses less than Chrome with the same sites. Pages look and play video the same.

@@ -11,5 +11,17 @@ function endsWithFinalConsonant(word) {
   return LATIN_WITH_FINAL.has(last.toLowerCase());
 }
 
-export const withObject = (word) => `${word}${endsWithFinalConsonant(word) ? "을" : "를"}`;
+// "로" after a vowel or ㄹ (and an "l" sound), "으로" after any other final consonant.
+function takesEuro(word) {
+  const last = word.trim().slice(-1);
+  const code = last.charCodeAt(0);
+  if (code >= HANGUL_START && code <= HANGUL_END) {
+    const final = (code - HANGUL_START) % 28;
+    return final !== 0 && final !== 8;
+  }
+  return endsWithFinalConsonant(word) && last.toLowerCase() !== "l" && last !== "1" && last !== "7" && last !== "8";
+}
+
+export const withDirection = (word) => `${word}${takesEuro(word) ? "으로" : "로"}`;
+export const withObject =(word) => `${word}${endsWithFinalConsonant(word) ? "을" : "를"}`;
 export const withSubject = (word) => `${word}${endsWithFinalConsonant(word) ? "이" : "가"}`;

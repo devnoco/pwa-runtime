@@ -171,6 +171,10 @@ pub fn icon_changed(id: &str, reset: bool) -> String {
     }
 }
 
+pub fn renamed(id: &str, name: &str) -> String {
+    say!(ko: "이름을 바꿨어요: {name} ({id})", en: "Renamed: {name} ({id})")
+}
+
 pub fn installed(name: &str, id: &str) -> String {
     say!(ko: "설치했어요: {name} ({id})", en: "Installed: {name} ({id})")
 }

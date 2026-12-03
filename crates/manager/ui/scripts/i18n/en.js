@@ -25,6 +25,8 @@ export default {
   "actions.update": "Update",
   "actions.updateDetail": ({ name, icon }) =>
     name && icon ? "New name and icon" : name ? "New name" : "New icon",
+  "actions.rename": "Rename",
+  "actions.resetName": "Use the site's name",
   "actions.changeIcon": "Change icon",
   "actions.changeIconDetail": "PNG, JPG, ICO and more",
   "actions.resetIcon": "Use the site's icon",
@@ -44,6 +46,10 @@ export default {
   "update.confirm": "Update",
 
   "common.cancel": "Cancel",
+  "common.save": "Save",
+  "rename.title": "Rename",
+  "rename.desc": "The Start menu and desktop shortcuts are renamed too.",
+  "rename.label": "App name",
   "common.delete": "Delete",
 
   "damaged.title": ({ count }) => `${count} app ${count === 1 ? "registration is" : "registrations are"} damaged`,
@@ -83,6 +89,8 @@ export default {
   "toast.deleted": ({ name }) => `Deleted ${name}`,
   "toast.freed": ({ size }) => `Cleared ${size}`,
   "toast.memoryReleased": "Memory freed",
+  "toast.renamed": ({ name }) => `Renamed to ${name}`,
+  "toast.nameReset": ({ name }) => `Back to the site's name, ${name}`,
   "toast.iconChanged": ({ name }) => `Changed the icon of ${name}`,
   "toast.iconReset": ({ name }) => `${name} uses the site's icon again`,
   "toast.updated": ({ name }) => `Updated ${name}`,
@@ -92,6 +100,7 @@ export default {
   "error.not_installed": "This app isn't installed",
   "error.nothing_selected": "Choose something to clear",
   "error.no_update": "No updates",
+  "error.bad_name": "Enter a name of 1 to 80 characters",
   "error.bad_icon_image": "This file can't be used as an icon. Choose a PNG, JPG, ICO, BMP or WebP image up to 20 MB",
   "error.old_data_in_use": "Data from this app's earlier install is still in use. Close all apps and install again",
 };

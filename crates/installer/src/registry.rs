@@ -24,6 +24,9 @@ pub struct AppRecord {
     /// The user picked this app's icon, so updates from the site never replace it.
     #[serde(default)]
     pub custom_icon: bool,
+    /// The user named this app, so updates from the site never rename it.
+    #[serde(default)]
+    pub custom_name: bool,
 }
 
 /// Runtime data root: `%LOCALAPPDATA%\pwa-runtime`

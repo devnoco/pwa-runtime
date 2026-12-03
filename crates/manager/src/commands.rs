@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result, bail};
 use log::info;
 use pwa_runtime_installer::custom_icon::{self, IconChoice};
+use pwa_runtime_installer::custom_name::{self, NameChoice};
 use pwa_runtime_installer::user_error::UserError;
 use pwa_runtime_installer::{self as installer, cleanup, registry, self_update, status, update};
 use serde_json::{Map, Value, json};
@@ -89,6 +90,12 @@ impl Commands {
                 self.set_icon(&id, IconChoice::File(&path))
             }
             "resetIcon" => self.set_icon(&installed_app(request)?, IconChoice::Site),
+            "rename" => {
+                let id = installed_app(request)?;
+                let name = request.get("name").and_then(Value::as_str).unwrap_or("");
+                rename(&id, NameChoice::Text(name))
+            }
+            "resetName" => rename(&installed_app(request)?, NameChoice::Site),
             "updateRuntime" => {
                 self.runtime.start()?;
                 Ok(json!({}))
@@ -207,6 +214,12 @@ impl Commands {
     }
 }
 
+fn rename(id: &str, choice: NameChoice) -> Result<Value> {
+    let name = custom_name::set(id, choice)?;
+    info!("[manager] renamed {id}");
+    Ok(json!({ "name": name }))
+}
+
 fn installed_app(request: &Value) -> Result<String> {
     let id = request
         .get("appId")
@@ -259,7 +272,7 @@ mod tests {
     #[test]
     fn icon_commands_need_an_installed_app() {
         let (mut c, hub) = (Commands::default(), FakeHub::default());
-        for cmd in ["pickIcon", "resetIcon"] {
+        for cmd in ["pickIcon", "resetIcon", "rename", "resetName"] {
             let body = format!(r#"{{"id":1,"cmd":"{cmd}","appId":"not.installed.example"}}"#);
             assert_eq!(reply(&mut c, &hub, &body)["code"], "not_installed", "{cmd}");
         }

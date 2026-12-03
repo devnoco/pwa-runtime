@@ -237,6 +237,37 @@ fn a_site_without_a_manifest_installs_as_a_website() {
 }
 
 #[test]
+fn an_app_can_be_renamed_and_keeps_its_name_over_updates() {
+    let (site, p) = (Site::start("Alpha"), Profile::new("rename"));
+    let programs = p.dir.join(r"Roaming\Microsoft\Windows\Start Menu\Programs");
+    p.ok(&["install", "--url", &site.base, "--desktop", "--yes"]);
+
+    p.ok(&["rename", APP_ID, "  My Alpha  "]);
+    let record = std::fs::read_to_string(p.app_dir().join("app.json")).unwrap();
+    assert!(record.contains(r#""name": "My Alpha""#), "{record}");
+    assert!(programs.join("My Alpha.lnk").exists());
+    assert!(!programs.join("Alpha.lnk").exists());
+    assert!(
+        p.dir.join(r"Desktop\My Alpha.lnk").exists(),
+        "the desktop shortcut follows"
+    );
+    assert!(!p.cli(&["rename", APP_ID, "   "]).status.success());
+
+    // The site's own rename is not offered over the user's.
+    site.set_name("Beta");
+    p.ok(&["update", APP_ID, "--check"]);
+    let state = std::fs::read_to_string(p.app_dir().join("update.json")).unwrap();
+    assert!(state.contains(r#""pending": null"#), "{state}");
+
+    p.ok(&["rename", APP_ID, "--reset"]);
+    let record = std::fs::read_to_string(p.app_dir().join("app.json")).unwrap();
+    assert!(record.contains(r#""name": "Beta""#), "{record}");
+    assert!(programs.join("Beta.lnk").exists());
+    p.ok(&["uninstall", APP_ID, "--yes"]);
+    assert!(p.shortcuts().is_empty());
+}
+
+#[test]
 fn reinstalling_keeps_the_desktop_shortcut() {
     let (site, p) = (Site::start("Alpha"), Profile::new("keep-desktop"));
     let desktop_link = p.dir.join(r"Desktop\Alpha.lnk");

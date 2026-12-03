@@ -84,6 +84,16 @@ enum Command {
         #[arg(long)]
         reset: bool,
     },
+    /// Rename an installed app and its shortcuts
+    Rename {
+        id: String,
+        /// New name (1 to 80 characters)
+        #[arg(conflicts_with = "reset", required_unless_present = "reset")]
+        name: Option<String>,
+        /// Use the site's name again
+        #[arg(long)]
+        reset: bool,
+    },
     /// Uninstall an app (user data is kept unless --purge-data)
     Uninstall {
         id: String,
@@ -356,6 +366,17 @@ fn main() -> Result<()> {
             };
             custom_icon::set(&id, choice)?;
             println!("{}", text::icon_changed(&id, file.is_none()));
+            Ok(())
+        }
+        Command::Rename { id, name, reset: _ } => {
+            use pwa_runtime_installer::custom_name::{self, NameChoice};
+            let id = id.to_ascii_lowercase();
+            let choice = match &name {
+                Some(text) => NameChoice::Text(text),
+                None => NameChoice::Site,
+            };
+            let name = custom_name::set(&id, choice)?;
+            println!("{}", text::renamed(&id, &name));
             Ok(())
         }
         Command::Uninstall {

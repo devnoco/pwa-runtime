@@ -25,6 +25,8 @@ pub struct AppStatus {
     pub update: Option<crate::update::Pending>,
     /// The user picked the icon (it can be reset to the site's icon).
     pub custom_icon: bool,
+    /// The user named the app (it can be reset to the site's name).
+    pub custom_name: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -145,6 +147,7 @@ pub fn overview(usage: &DiskUsage) -> Result<Overview> {
             installed_at: rec.installed_at,
             update: crate::update::pending(&rec.id),
             custom_icon: rec.custom_icon,
+            custom_name: rec.custom_name,
             id: rec.id,
             name: rec.name,
         });

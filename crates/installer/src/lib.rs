@@ -3,6 +3,7 @@
 mod binaries;
 pub mod cleanup;
 pub mod custom_icon;
+pub mod custom_name;
 pub mod icon;
 pub mod letter_icon;
 pub mod manifest;
@@ -145,6 +146,7 @@ pub fn install(info: &ManifestInfo, opts: &InstallOptions) -> Result<AppRecord> 
         hibernate_after_secs: opts.hibernate_after_secs,
         shortcuts: created,
         custom_icon: false,
+        custom_name: false,
     };
     if let Err(e) = registry::save(&rec) {
         links.rollback();

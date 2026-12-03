@@ -55,6 +55,7 @@ pwa-runtime info memo.devnoco.com
 pwa-runtime launch memo.devnoco.com          # run from a console (shows logs)
 pwa-runtime update                           # check installed apps for name/icon changes and apply after confirming (--check: report only)
 pwa-runtime manager                          # open the manager window
+pwa-runtime rename memo.devnoco.com "My notes"   # rename the app and its shortcuts (--reset: back to the site's name)
 pwa-runtime icon memo.devnoco.com --file logo.png   # use your own icon (--reset: back to the site's icon)
 pwa-runtime sleep                            # free memory used by minimized apps now (they reload when opened)
 pwa-runtime uninstall memo.devnoco.com       # remove registration and shortcuts, keep user data
@@ -63,7 +64,7 @@ pwa-runtime uninstall memo.devnoco.com --purge-data   # also delete user data (c
 
 - Installing copies the binaries to `%LOCALAPPDATA%\pwa-runtime\bin`. Shortcuts point to `pwa-launch.exe <app-id>`, a GUI launcher with no console window.
 - Per-app folder: `%LOCALAPPDATA%\pwa-runtime\apps\<app-id>\` holds `app.json` (registration), `icon.ico`, `update.json` (last update check) and `window.json` (window position and size). User data lives in the shared engine folder, `engine\webview2\EBWebView\WV2Profile_<app-id>`.
-- Once a day, opening an app or the manager re-checks the app's manifest. If the name or icon changed, the manager shows an "Update" button, and nothing changes until you confirm. The start URL and app ID never change. Websites installed without a manifest are not checked. An icon you set yourself (`pwa-runtime icon` or the manager) is never replaced.
+- Once a day, opening an app or the manager re-checks the app's manifest. If the name or icon changed, the manager shows an "Update" button, and nothing changes until you confirm. The start URL and app ID never change. Websites installed without a manifest are not checked. A name or icon you set yourself (`pwa-runtime rename`, `pwa-runtime icon` or the manager) is never replaced.
 - The app ID is derived from the site's host name. Two apps on the same host (for example different paths, or different `localhost` ports) share one ID.
 
 ### Runtime updates

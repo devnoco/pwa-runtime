@@ -11,6 +11,7 @@ pub enum UserError {
     NoUpdate,
     OldDataInUse,
     BadIconImage,
+    BadName,
 }
 
 impl UserError {
@@ -23,6 +24,7 @@ impl UserError {
             Self::NoUpdate => "no_update",
             Self::OldDataInUse => "old_data_in_use",
             Self::BadIconImage => "bad_icon_image",
+            Self::BadName => "bad_name",
         }
     }
 }
@@ -53,6 +55,10 @@ impl std::fmt::Display for UserError {
             Self::BadIconImage => f.write_str(pick(
                 "아이콘으로 쓸 수 없는 파일이에요. 20MB 이하의 PNG, JPG, ICO, BMP, WebP 이미지를 골라 주세요",
                 "This file can't be used as an icon. Choose a PNG, JPG, ICO, BMP or WebP image up to 20 MB",
+            )),
+            Self::BadName => f.write_str(pick(
+                "이름은 1자에서 80자 사이로 적어 주세요",
+                "Enter a name of 1 to 80 characters",
             )),
         }
     }
