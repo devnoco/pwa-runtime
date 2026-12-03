@@ -6,6 +6,7 @@ A lightweight runtime that runs websites and Progressive Web Apps (PWAs) as stan
 
 - **Engine**: WebView2, which ships with Windows. Each app gets its own profile; no browser extensions run inside apps.
 - **Lifecycle management**: a minimized app first drops its memory use (Idle). After a while, all of its WebView2 processes are shut down (Hibernated). Opening it again reloads the page. Apps that are playing sound, using the camera, microphone or screen sharing, or downloading a file stay awake until they finish.
+- **Navigation keys**: apps have no toolbar, so Alt+Left/Right and the mouse's back and forward buttons go back and forward, F5 reloads, and Alt+Home returns to the app's start page. Launching an open app again also takes it back to its start page when it has followed a link to another site.
 - **Origin always visible**: the window title always shows which site the app comes from.
 - **Browser button**: an optional Edge/Chrome extension installs the site you are looking at, after you confirm in a Windows dialog.
 

@@ -231,7 +231,7 @@ impl AppWindow {
             })
             .with_initialization_script(theme_color::SCRIPT)
             .with_initialization_script(activity::SCRIPT)
-            .with_initialization_script(history_keys::SCRIPT)
+            .with_initialization_script(history_keys::script(self.config.start_url.as_str()))
             .with_ipc_handler(move |request| {
                 // Only short messages from the app's own origin are handled: theme-color and capture state.
                 let body = request.body();
@@ -535,6 +535,27 @@ impl AppWindow {
         self.window.set_minimized(false);
         self.window.set_focus();
         self.enter_active(ctx, proxy, "activation");
+        self.return_home_if_away();
+    }
+
+    /// An app has no address bar, so once it has followed a link to another site (YouTube Music to
+    /// youtube.com) there is no way back but closing it. Launching it again takes it to its start page.
+    fn return_home_if_away(&self) {
+        let Some(wv) = &self.webview else {
+            return;
+        };
+        let away = wv
+            .url()
+            .is_ok_and(|url| url != BLANK && !self.origin.is_same_origin(&url));
+        if away {
+            info!(
+                "[{}] launched while on another site; back to the start page",
+                self.id()
+            );
+            if let Err(e) = wv.load_url(self.config.start_url.as_str()) {
+                warn!("[{}] failed to go to the start page: {e}", self.id());
+            }
+        }
     }
 
     fn on_tick(&mut self, ctx: &mut WebContext, proxy: &EventLoopProxy<UserEvent>, now: Instant) {
