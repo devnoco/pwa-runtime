@@ -10,6 +10,8 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.2.4] - 2026-12-03
+
 ### Fixed
 
 - Manifest and icon addresses written with `&amp;` in the page (Google Maps, for example) are read the way a browser reads them, so the manifest is fetched with the query the site meant.
@@ -106,7 +108,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/devnoco/pwa-runtime/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/devnoco/pwa-runtime/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/devnoco/pwa-runtime/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/devnoco/pwa-runtime/compare/v0.2.0...v0.2.1
