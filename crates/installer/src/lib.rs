@@ -154,16 +154,37 @@ pub fn install(info: &ManifestInfo, opts: &InstallOptions) -> Result<AppRecord> 
 }
 
 /// Where an app's shortcuts go: the Start menu, plus the desktop if asked.
-fn shortcut_paths(id: &str, name: &str, desktop: bool) -> Result<Vec<PathBuf>> {
-    let file_name = format!("{}.lnk", shortcut::sanitize_file_name(name, id));
-    let mut paths = vec![shortcut::start_menu_dir()?.join(&file_name)];
+///
+/// Another program may already have a shortcut with the app's name there (the desktop app of the same
+/// service, for example). It is never replaced: the app's ID is added to the name instead, as in
+/// "Notion (www.notion.so)", then a number. A path counts as free when nothing is there, it is one of
+/// `ours` (the app's registered shortcuts), or it carries this app's ID.
+fn shortcut_paths(id: &str, name: &str, desktop: bool, ours: &[PathBuf]) -> Result<Vec<PathBuf>> {
+    let mut dirs = vec![shortcut::start_menu_dir()?];
     if desktop {
         match shortcut::desktop_dir() {
-            Some(d) => paths.push(d.join(&file_name)),
+            Some(d) => dirs.push(d),
             None => warn!("desktop folder not found; skipping desktop shortcut"),
         }
     }
-    Ok(paths)
+    let aumid = pwa_runtime_core::app_user_model_id(id);
+    let free = |lnk: &PathBuf| {
+        !lnk.exists()
+            || ours.contains(lnk)
+            || shortcut::read_app_user_model_id(lnk).is_ok_and(|found| found == aumid)
+    };
+    let base = shortcut::sanitize_file_name(name, id);
+    let names = std::iter::once(base.clone())
+        .chain(std::iter::once(format!("{base} ({id})")))
+        .chain((2..100).map(|n| format!("{base} ({id}) {n}")));
+    for candidate in names {
+        let file_name = format!("{}.lnk", shortcut::sanitize_file_name(&candidate, id));
+        let paths: Vec<PathBuf> = dirs.iter().map(|d| d.join(&file_name)).collect();
+        if paths.iter().all(free) {
+            return Ok(paths);
+        }
+    }
+    bail!("every shortcut name for '{name}' is already taken")
 }
 
 /// Replaces an app's shortcuts (`old`, from its registration) with new ones. Nothing is lost until the caller
@@ -184,8 +205,15 @@ fn replace_shortcuts(
     };
     let description = format!("{name} ({})", AppOrigin::new(start_url).display());
     let aumid = pwa_runtime_core::app_user_model_id(id);
-    let new = shortcut_paths(id, name, desktop)?;
-    LinkSwap::start(&owned_shortcuts(old), &new, |lnk| {
+    let new = shortcut_paths(id, name, desktop, old)?;
+    // A shortcut already at a new path carries this app's ID (see shortcut_paths): replace it too.
+    let mut replaced = owned_shortcuts(old);
+    for lnk in &new {
+        if lnk.exists() && !replaced.contains(lnk) {
+            replaced.push(lnk.clone());
+        }
+    }
+    LinkSwap::start(&replaced, &new, |lnk| {
         shortcut::create(
             lnk,
             &shortcut::ShortcutSpec {
@@ -202,7 +230,7 @@ fn replace_shortcuts(
 /// Existing shortcuts at this app's shortcut paths that point to this app (they carry its AppUserModelID).
 fn links_of(id: &str, name: &str, desktop: bool) -> Vec<PathBuf> {
     let aumid = pwa_runtime_core::app_user_model_id(id);
-    shortcut_paths(id, name, desktop)
+    shortcut_paths(id, name, desktop, &[])
         .unwrap_or_default()
         .into_iter()
         .filter(|lnk| {

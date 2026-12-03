@@ -233,6 +233,30 @@ fn a_site_without_a_manifest_installs_as_a_website() {
     p.ok(&["uninstall", APP_ID, "--yes"]);
 }
 
+#[test]
+fn another_programs_shortcut_with_the_same_name_is_left_alone() {
+    let (site, p) = (Site::start("Alpha"), Profile::new("name-clash"));
+    let programs = p.dir.join(r"Roaming\Microsoft\Windows\Start Menu\Programs");
+    std::fs::create_dir_all(&programs).unwrap();
+    // Not a real shortcut, just a file another program owns.
+    let theirs = programs.join("Alpha.lnk");
+    std::fs::write(&theirs, "theirs").unwrap();
+
+    p.ok(&["install", "--url", &site.base, "--yes"]);
+    let ours = programs.join(format!("Alpha ({APP_ID}).lnk"));
+    assert!(ours.exists(), "{:?}", p.shortcuts());
+    assert_eq!(std::fs::read_to_string(&theirs).unwrap(), "theirs");
+
+    // Reinstalling keeps using the same shortcut instead of adding another.
+    p.ok(&["install", "--url", &site.base, "--replace", "--yes"]);
+    assert_eq!(p.shortcuts().len(), 2, "{:?}", p.shortcuts());
+    assert!(ours.exists());
+
+    p.ok(&["uninstall", APP_ID, "--yes"]);
+    assert_eq!(p.shortcuts(), vec![theirs.clone()]);
+    assert_eq!(std::fs::read_to_string(&theirs).unwrap(), "theirs");
+}
+
 /// A 2x2 red 24-bit BMP, small enough to write by hand.
 fn red_bmp() -> Vec<u8> {
     let row = [0u8, 0, 255, 0, 0, 255, 0, 0]; // two BGR pixels + 2 bytes of row padding

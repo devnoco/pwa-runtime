@@ -13,6 +13,7 @@ Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTI
 ### Fixed
 
 - Sites whose certificate Windows trusts but the runtime's built-in list didn't (for example partner.microsoft.com) install again, instead of failing with "invalid peer certificate: UnknownIssuer". Certificates are now checked by Windows, the same way the browser does.
+- Installing an app whose name matches another program's Start menu or desktop shortcut (for example Notion next to the Notion desktop app) no longer fails with "a shortcut with the same name already exists". The other shortcut is left alone and the app's shortcut is named "Notion (www.notion.so)".
 - The browser extension offers to install pages that don't let extensions read them, such as the Chrome Web Store developer dashboard, instead of showing "The extensions gallery cannot be scripted".
 
 ## [0.2.1] - 2026-12-02
