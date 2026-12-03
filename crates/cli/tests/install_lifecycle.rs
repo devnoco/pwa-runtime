@@ -268,6 +268,29 @@ fn an_app_can_be_renamed_and_keeps_its_name_over_updates() {
 }
 
 #[test]
+fn the_sleep_delay_can_be_changed() {
+    let (site, p) = (Site::start("Alpha"), Profile::new("sleep-after"));
+    p.ok(&["install", "--url", &site.base, "--yes"]);
+    let has_delay = |secs: u64| {
+        let record = std::fs::read_to_string(p.app_dir().join("app.json")).unwrap();
+        record.contains(&format!(r#""hibernate_after_secs": {secs},"#))
+    };
+    assert!(has_delay(30), "the default");
+    p.ok(&["sleep-after", APP_ID, "300"]);
+    assert!(has_delay(300));
+    p.ok(&["sleep-after", APP_ID, "0"]);
+    assert!(has_delay(0), "never");
+    for out_of_range in ["3", "86401"] {
+        assert!(
+            !p.cli(&["sleep-after", APP_ID, out_of_range])
+                .status
+                .success()
+        );
+    }
+    assert!(has_delay(0), "a refused value changes nothing");
+}
+
+#[test]
 fn reinstalling_keeps_the_desktop_shortcut() {
     let (site, p) = (Site::start("Alpha"), Profile::new("keep-desktop"));
     let desktop_link = p.dir.join(r"Desktop\Alpha.lnk");

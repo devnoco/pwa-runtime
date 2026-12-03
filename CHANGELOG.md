@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Added
+
+- Each app can wait longer before it sleeps, or never sleep: choose 30 seconds, 1, 5 or 15 minutes, an hour or never in the manager ("Sleep after"), or run `pwa-runtime sleep-after <id> <seconds>`. An open app uses the new delay right away when it is changed in the manager.
+
 ## [0.2.5] - 2026-12-03
 
 ### Fixed

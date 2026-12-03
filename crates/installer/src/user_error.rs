@@ -12,6 +12,7 @@ pub enum UserError {
     OldDataInUse,
     BadIconImage,
     BadName,
+    BadSleepAfter,
 }
 
 impl UserError {
@@ -25,6 +26,7 @@ impl UserError {
             Self::OldDataInUse => "old_data_in_use",
             Self::BadIconImage => "bad_icon_image",
             Self::BadName => "bad_name",
+            Self::BadSleepAfter => "bad_sleep_after",
         }
     }
 }
@@ -59,6 +61,10 @@ impl std::fmt::Display for UserError {
             Self::BadName => f.write_str(pick(
                 "이름은 1자에서 80자 사이로 적어 주세요",
                 "Enter a name of 1 to 80 characters",
+            )),
+            Self::BadSleepAfter => f.write_str(pick(
+                "메모리를 비우기까지 시간은 5초에서 24시간 사이로 정하거나, 비우지 않게 해 주세요",
+                "Choose a delay from 5 seconds to 24 hours, or never",
             )),
         }
     }

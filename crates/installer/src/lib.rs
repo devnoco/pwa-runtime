@@ -370,6 +370,23 @@ fn remove_shortcuts(rec: &AppRecord) -> (usize, Vec<PathBuf>) {
     (removed, failed)
 }
 
+/// Longest hibernate delay accepted: a day. Anything longer is "never" in practice, which is 0.
+pub const MAX_HIBERNATE_AFTER_SECS: u64 = 24 * 60 * 60;
+
+/// Sets how long an app waits after it is minimized before it hibernates; 0 keeps it awake. An open window
+/// picks this up when it is opened again (the manager also tells the hub, which applies it at once).
+pub fn set_hibernate_after(id: &str, secs: u64) -> Result<()> {
+    let min = pwa_runtime_core::MIN_HIBERNATE_AFTER.as_secs();
+    if secs != 0 && !(min..=MAX_HIBERNATE_AFTER_SECS).contains(&secs) {
+        return Err(user_error::UserError::BadSleepAfter.into());
+    }
+    let mut rec = registry::load(id)?;
+    rec.hibernate_after_secs = secs;
+    registry::save(&rec)?;
+    info!("[{id}] hibernate after {secs} s (0: never)");
+    Ok(())
+}
+
 /// Builds the runtime launch config from a registration.
 pub fn app_config(rec: &AppRecord) -> Result<pwa_runtime_core::AppConfig> {
     // Validate the start URL again in case app.json was tampered with.

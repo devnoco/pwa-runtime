@@ -16,6 +16,8 @@ use crate::runtime_updater::RuntimeUpdater;
 pub trait HubActions {
     fn open_app(&self, app_id: &str);
     fn sleep_idle(&self);
+    /// Tells the hub an app's new hibernate delay (0: never), so an open window uses it at once.
+    fn set_hibernate_after(&self, app_id: &str, secs: u64);
     /// Asks the user for an image file; `None` when they cancel.
     fn pick_image(&self) -> Result<Option<PathBuf>>;
 }
@@ -27,6 +29,11 @@ impl HubActions for pwa_runtime_core::HubControl {
 
     fn sleep_idle(&self) {
         pwa_runtime_core::HubControl::sleep_idle(self);
+    }
+
+    fn set_hibernate_after(&self, app_id: &str, secs: u64) {
+        let after = (secs > 0).then(|| std::time::Duration::from_secs(secs));
+        pwa_runtime_core::HubControl::set_hibernate_after(self, app_id, after);
     }
 
     fn pick_image(&self) -> Result<Option<PathBuf>> {
@@ -96,6 +103,16 @@ impl Commands {
                 rename(&id, NameChoice::Text(name))
             }
             "resetName" => rename(&installed_app(request)?, NameChoice::Site),
+            "setSleepAfter" => {
+                let id = installed_app(request)?;
+                let secs = request
+                    .get("secs")
+                    .and_then(Value::as_u64)
+                    .context("missing secs")?;
+                installer::set_hibernate_after(&id, secs)?;
+                hub.set_hibernate_after(&id, secs);
+                Ok(json!({}))
+            }
             "updateRuntime" => {
                 self.runtime.start()?;
                 Ok(json!({}))
@@ -263,6 +280,11 @@ mod tests {
         fn sleep_idle(&self) {
             self.calls.borrow_mut().push("sleep".into());
         }
+        fn set_hibernate_after(&self, app_id: &str, secs: u64) {
+            self.calls
+                .borrow_mut()
+                .push(format!("sleep-after {app_id} {secs}"));
+        }
         fn pick_image(&self) -> Result<Option<PathBuf>> {
             self.calls.borrow_mut().push("pick".into());
             Ok(None)
@@ -272,7 +294,13 @@ mod tests {
     #[test]
     fn icon_commands_need_an_installed_app() {
         let (mut c, hub) = (Commands::default(), FakeHub::default());
-        for cmd in ["pickIcon", "resetIcon", "rename", "resetName"] {
+        for cmd in [
+            "pickIcon",
+            "resetIcon",
+            "rename",
+            "resetName",
+            "setSleepAfter",
+        ] {
             let body = format!(r#"{{"id":1,"cmd":"{cmd}","appId":"not.installed.example"}}"#);
             assert_eq!(reply(&mut c, &hub, &body)["code"], "not_installed", "{cmd}");
         }

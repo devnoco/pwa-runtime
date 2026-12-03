@@ -9,7 +9,8 @@ export { locale };
 export function t(key, params = {}) {
   const value = messages[key] ?? en[key];
   if (value === undefined) return key;
-  return typeof value === "function" ? value(params) : value;
+  // A message function also gets `t`, to build on other messages (a delay inside a sentence, say).
+  return typeof value === "function" ? value(params, t) : value;
 }
 
 export function errorText(reply) {

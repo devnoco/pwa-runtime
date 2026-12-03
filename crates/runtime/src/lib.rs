@@ -109,6 +109,8 @@ pub(crate) enum UserEvent {
     OpenApp(String),
     /// Hibernate minimized apps now.
     SleepIdle,
+    /// An app's hibernate delay changed (`None`: never). Applies to its open window right away.
+    SetHibernateAfter(String, Option<Duration>),
     /// Open a panel (the manager).
     OpenPanel,
     /// IPC message from a panel page.
@@ -869,6 +871,12 @@ fn serve(
                         Some(reason) => info!("[{}] busy ({reason}); will not hibernate", app.id()),
                         None => info!("[{}] quiet again", app.id()),
                     }
+                }
+            }
+            Event::UserEvent(UserEvent::SetHibernateAfter(id, after)) => {
+                if let Some(app) = apps.values_mut().find(|a| a.config.app_id == id) {
+                    info!("[{id}] hibernate after: {after:?}");
+                    app.config.hibernate_after = after;
                 }
             }
             Event::UserEvent(UserEvent::SleepIdle) => {

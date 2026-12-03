@@ -84,6 +84,12 @@ enum Command {
         #[arg(long)]
         reset: bool,
     },
+    /// Set how long an app waits after minimizing before it sleeps
+    SleepAfter {
+        id: String,
+        /// Seconds (5 to 86400); 0 keeps the app awake
+        seconds: u64,
+    },
     /// Rename an installed app and its shortcuts
     Rename {
         id: String,
@@ -366,6 +372,12 @@ fn main() -> Result<()> {
             };
             custom_icon::set(&id, choice)?;
             println!("{}", text::icon_changed(&id, file.is_none()));
+            Ok(())
+        }
+        Command::SleepAfter { id, seconds } => {
+            let id = id.to_ascii_lowercase();
+            installer::set_hibernate_after(&id, seconds)?;
+            println!("{}", text::sleep_after_set(&id, seconds));
             Ok(())
         }
         Command::Rename { id, name, reset: _ } => {

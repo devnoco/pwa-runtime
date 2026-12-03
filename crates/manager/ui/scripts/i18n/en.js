@@ -30,6 +30,7 @@ export default {
   "actions.changeIcon": "Change icon",
   "actions.changeIconDetail": "PNG, JPG, ICO and more",
   "actions.resetIcon": "Use the site's icon",
+  "actions.sleepAfter": "Sleep after",
   "actions.data": "Data",
   "actions.delete": "Delete",
   "actions.openApp": "Open app",
@@ -50,6 +51,15 @@ export default {
   "rename.title": "Rename",
   "rename.desc": "The Start menu and desktop shortcuts are renamed too.",
   "rename.label": "App name",
+  "sleep.title": "Sleep after minimizing",
+  "sleep.desc": "A sleeping app frees its memory and loads its page again when you open it. Apps playing sound, in a call or downloading stay awake.",
+  "sleep.current": "Current",
+  "sleep.delay": ({ secs }) => {
+    const [n, unit] = secs % 3600 === 0 ? [secs / 3600, "hour"] : secs % 60 === 0 ? [secs / 60, "minute"] : [secs, "second"];
+    return `${n} ${unit}${n === 1 ? "" : "s"}`;
+  },
+  "sleep.choice": ({ secs }, tr) => (secs === 0 ? "Never" : tr("sleep.delay", { secs })),
+  "sleep.summary": ({ secs }, tr) => (secs === 0 ? "Never" : tr("sleep.delay", { secs })),
   "common.delete": "Delete",
 
   "damaged.title": ({ count }) => `${count} app ${count === 1 ? "registration is" : "registrations are"} damaged`,
@@ -92,6 +102,8 @@ export default {
   "toast.renamed": ({ name }) => `Renamed to ${name}`,
   "toast.nameReset": ({ name }) => `Back to the site's name, ${name}`,
   "toast.iconChanged": ({ name }) => `Changed the icon of ${name}`,
+  "toast.sleepAfterSet": ({ name, secs, delay }) =>
+    secs === 0 ? `${name} no longer sleeps` : `${name} sleeps ${delay} after minimizing`,
   "toast.iconReset": ({ name }) => `${name} uses the site's icon again`,
   "toast.updated": ({ name }) => `Updated ${name}`,
 
@@ -100,6 +112,7 @@ export default {
   "error.not_installed": "This app isn't installed",
   "error.nothing_selected": "Choose something to clear",
   "error.no_update": "No updates",
+  "error.bad_sleep_after": "Choose a delay from 5 seconds to 24 hours, or never",
   "error.bad_name": "Enter a name of 1 to 80 characters",
   "error.bad_icon_image": "This file can't be used as an icon. Choose a PNG, JPG, ICO, BMP or WebP image up to 20 MB",
   "error.old_data_in_use": "Data from this app's earlier install is still in use. Close all apps and install again",

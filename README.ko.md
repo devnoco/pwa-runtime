@@ -71,6 +71,7 @@ pwa-runtime manager                          # 관리 화면
 pwa-runtime rename memo.devnoco.com "내 메모"     # 앱과 바로가기 이름을 바꿈 (--reset: 사이트 이름으로 되돌림)
 pwa-runtime icon memo.devnoco.com --file logo.png   # 아이콘을 원하는 이미지로 바꿈 (--reset: 사이트 아이콘으로 되돌림)
 pwa-runtime sleep                            # 최소화한 앱의 메모리를 지금 비움 (열면 다시 불러옴)
+pwa-runtime sleep-after memo.devnoco.com 300 # 최소화하고 30초 대신 5분 뒤에 메모리를 비움 (0: 비우지 않음)
 pwa-runtime uninstall memo.devnoco.com       # 등록/바로가기만 삭제, 사용자 데이터 유지
 pwa-runtime uninstall memo.devnoco.com --purge-data   # 사용자 데이터까지 삭제 (되돌릴 수 없음)
 ```

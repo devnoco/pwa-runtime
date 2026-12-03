@@ -30,6 +30,13 @@ impl HubControl {
     pub fn sleep_idle(&self) {
         let _ = self.proxy.send_event(UserEvent::SleepIdle);
     }
+
+    /// Changes how long an open app waits after minimizing before it hibernates (`None`: never).
+    pub fn set_hibernate_after(&self, app_id: &str, after: Option<std::time::Duration>) {
+        let _ = self
+            .proxy
+            .send_event(UserEvent::SetHibernateAfter(app_id.to_string(), after));
+    }
 }
 
 pub trait Panel {

@@ -73,6 +73,7 @@ pwa-runtime manager                          # open the manager window
 pwa-runtime rename memo.devnoco.com "My notes"   # rename the app and its shortcuts (--reset: back to the site's name)
 pwa-runtime icon memo.devnoco.com --file logo.png   # use your own icon (--reset: back to the site's icon)
 pwa-runtime sleep                            # free memory used by minimized apps now (they reload when opened)
+pwa-runtime sleep-after memo.devnoco.com 300 # sleep 5 minutes after minimizing instead of 30 s (0: never)
 pwa-runtime uninstall memo.devnoco.com       # remove registration and shortcuts, keep user data
 pwa-runtime uninstall memo.devnoco.com --purge-data   # also delete user data (cannot be undone)
 ```

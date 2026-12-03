@@ -47,6 +47,7 @@ const FILES: &[(&str, &[u8])] = &[
     asset!("scripts/components/app-actions.js"),
     asset!("scripts/components/delete-confirm.js"),
     asset!("scripts/components/rename-form.js"),
+    asset!("scripts/components/sleep-after.js"),
     asset!("scripts/components/update-confirm.js"),
     asset!("scripts/components/runtime-notice.js"),
     asset!("scripts/components/checkbox.js"),

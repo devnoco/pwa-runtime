@@ -171,6 +171,20 @@ pub fn icon_changed(id: &str, reset: bool) -> String {
     }
 }
 
+pub fn sleep_after_set(id: &str, secs: u64) -> String {
+    if secs == 0 {
+        say!(
+            ko: "최소화해도 메모리를 비우지 않게 바꿨어요: {id} (열려 있는 창은 다시 열 때부터)",
+            en: "Set to never sleep: {id} (an open window picks this up when opened again)"
+        )
+    } else {
+        say!(
+            ko: "최소화하고 {secs}초 뒤에 메모리를 비우게 바꿨어요: {id} (열려 있는 창은 다시 열 때부터)",
+            en: "Set to sleep {secs} s after minimizing: {id} (an open window picks this up when opened again)"
+        )
+    }
+}
+
 pub fn renamed(id: &str, name: &str) -> String {
     say!(ko: "이름을 바꿨어요: {name} ({id})", en: "Renamed: {name} ({id})")
 }

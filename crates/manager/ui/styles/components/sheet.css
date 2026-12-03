@@ -98,6 +98,15 @@
   color: var(--danger);
 }
 
+/* The choice in effect now, among several. */
+.sheet-menu__item--current {
+  color: var(--accent);
+}
+
+.sheet-menu__item--current small {
+  color: var(--accent);
+}
+
 .sheet-menu__item--static {
   color: var(--ink-sub);
   cursor: default;

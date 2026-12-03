@@ -15,6 +15,7 @@ import { openSheet } from "./components/sheet.js";
 import { appActions } from "./components/app-actions.js";
 import { deleteConfirm } from "./components/delete-confirm.js";
 import { renameForm } from "./components/rename-form.js";
+import { sleepAfterForm } from "./components/sleep-after.js";
 import { updateConfirm } from "./components/update-confirm.js";
 import { cleanupOptions } from "./components/cleanup-options.js";
 
@@ -117,6 +118,20 @@ function manage(app) {
   const resetName = (event) =>
     withBusy(event.currentTarget, async () => renamed(await request("resetName", { appId: app.id }), "toast.nameReset"));
 
+  const sleepAfter = () =>
+    sheet.show(
+      sleepAfterForm(app, {
+        onCancel: sheet.close,
+        onPick: (secs, button) =>
+          withBusy(button, async () => {
+            const reply = await request("setSleepAfter", { appId: app.id, secs });
+            if (reply.ok) sheet.close();
+            toast(reply.ok ? t("toast.sleepAfterSet", { name: app.name, secs, delay: t("sleep.delay", { secs }) }) : errorText(reply));
+            refresh();
+          }),
+      }),
+    );
+
   sheet.show(
     appActions(app, latest.icons[app.id], {
       onOpen: () => {
@@ -124,6 +139,7 @@ function manage(app) {
         openApp(app);
       },
       onUpdate: confirmUpdate,
+      onSleepAfter: sleepAfter,
       onRename: rename,
       onResetName: resetName,
       onChangeIcon: setIcon("pickIcon", "toast.iconChanged"),
