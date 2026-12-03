@@ -23,7 +23,7 @@ It does not ask for cookies, storage, or access to all sites (host permissions).
 
 ## Install from a store
 
-Install [PWA Runtime](https://github.com/devnoco/pwa-runtime#install) first (`pwa-runtime setup`), then add the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik) or [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/oonmdmokehjlfmgcgiaillllhknpmhee).
+Install [PWA Runtime](https://github.com/devnoco/pwa-runtime#get-started) first (`pwa-runtime setup`), then add the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik) or [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/oonmdmokehjlfmgcgiaillllhknpmhee).
 
 ## Install (developer mode)
 1. Build the installer: `cargo build --release` in the repository root.

@@ -1,43 +1,56 @@
-# pwa-runtime
+# PWA Runtime
 
 [English](README.md)
 
-웹사이트와 PWA를 브라우저와 독립된 Windows 앱처럼 실행하는 경량 런타임. 웹 앱 manifest가 없는 사이트도 페이지 제목과 아이콘으로 설치할 수 있다.
+**안 쓸 때는 메모리를 돌려주는, Windows 앱이 된 웹 앱.**
 
-- 엔진: Windows에 기본 탑재된 **WebView2** (앱마다 독립 프로필, 브라우저 확장 없음)
-- **수명 주기 관리**: 창을 최소화하면 메모리를 낮추고(Idle), 일정 시간이 지나면 WebView2 프로세스를 모두 내린다(Hibernated). 다시 열면 재로드한다. 소리 재생, 카메라·마이크·화면 공유, 파일 다운로드 중인 앱은 끝날 때까지 깨어 있다.
-- **이동 단축키**: 앱에는 도구 모음이 없어서 Alt+←/→와 마우스 뒤로/앞으로 버튼으로 이동하고, F5로 새로고침하고, Alt+Home으로 앱 첫 페이지에 돌아간다. 다른 사이트로 넘어간 앱을 다시 실행해도 첫 페이지로 돌아간다.
-- 창 제목에 항상 앱 출처를 표시한다.
-- (선택) Edge/Chrome 확장 버튼으로 보고 있는 사이트를 설치한다. 설치 전에 Windows 확인 창을 띄운다.
+웹사이트나 PWA를 브라우저와 따로 떨어진 앱으로 설치한다. 시작 메뉴에서 열고, 창도 로그인도 앱마다 따로다. 창을 최소화하면 30초 뒤 앱이 잠들고 메모리를 Windows에 돌려준다. 다시 열면 보던 페이지를 다시 불러온다.
 
-## 요구 사항
+![PWA Runtime 관리 창: 설치한 앱, 실행 중이거나 잠든 상태, 앱별 저장 공간](extension/store/screenshots/3-manager-ko.png)
 
-- Windows 10/11 + WebView2 Runtime (Windows 11 기본 포함)
-- 빌드: Rust (MSVC 툴체인), Visual Studio Build Tools (C++ x64 도구 + Windows SDK)
+| 웹 앱 일곱 개 (YouTube, Google 지도, Excalidraw 등) | PWA Runtime | Chrome | Edge |
+|---|---:|---:|---:|
+| 쓰는 중 | 974 MiB | 1,045 MiB | 1,623 MiB |
+| 최소화하고 1분 뒤 | **4 MiB** | 1,006 MiB | 1,562 MiB |
 
-## 설치
+노트북 한 대에서 같은 사이트를 빈 프로필로 열어 잰 값이다. 측정 방법, 여는 시간, 한계는 [벤치마크](docs/benchmarks/README.ko.md)에 있다.
 
-설치에는 Rust가 필요 없다.
+## 시작하기
 
-1. [최신 릴리스](https://github.com/devnoco/pwa-runtime/releases/latest)에서 `pwa-runtime-<버전>-win-x64.zip`을 받는다.
-2. 압축을 풀고 그 폴더에서 PowerShell을 열어 실행한다.
+1. [최신 릴리스](https://github.com/devnoco/pwa-runtime/releases/latest)에서 `pwa-runtime-<버전>-win-x64.zip`을 받아 압축을 푼다.
+2. 그 폴더에서 PowerShell을 열고 실행한다.
    ```powershell
-   .\pwa-runtime.exe setup        # 사용자 단위 설치 (관리자 권한 불필요)
+   .\pwa-runtime.exe setup        # 사용자 단위 설치, 관리자 권한 불필요
    ```
-3. 새 터미널을 열고 앱을 설치한다.
+3. 앱을 설치한다. [Chrome 웹 스토어](https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik)나 [Microsoft Edge 추가 기능](https://microsoftedge.microsoft.com/addons/detail/oonmdmokehjlfmgcgiaillllhknpmhee)에서 브라우저 버튼을 추가하고 사이트에서 "앱으로 설치"를 누르거나, 새 터미널에서 실행한다.
    ```powershell
    pwa-runtime install --url https://memo.devnoco.com/
    ```
-4. (선택) [Chrome 웹 스토어](https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik)나 [Microsoft Edge 추가 기능](https://microsoftedge.microsoft.com/addons/detail/oonmdmokehjlfmgcgiaillllhknpmhee)에서 브라우저 버튼을 추가하면 보고 있는 사이트를 클릭 한 번으로 설치할 수 있다.
 
-제거는 설정 > 앱 > 설치된 앱 > PWA Runtime에서 하거나 `pwa-runtime setup --uninstall`을 실행한다(`--purge-apps`를 붙이면 앱 데이터까지 지운다).
+Windows 10/11(x64)과 WebView2 런타임이 필요하다(Windows 11에는 기본으로 들어 있다). 제거는 설정 > 앱 > 설치된 앱 > PWA Runtime에서 하거나 `pwa-runtime setup --uninstall`을 실행한다(`--purge-apps`를 붙이면 앱 데이터까지 지운다).
 
-`setup`이 하는 일: `%LOCALAPPDATA%\pwa-runtime\bin` 배치, 사용자 PATH 추가, 브라우저 확장 호스트 등록(Edge/Chrome),
-"설치된 앱" 등록, WebView2 런타임 확인. 확장 프로그램은 [`extension/README.md`](extension/README.md) 참고.
+## 할 수 있는 것
 
+- **독립된 앱**: 앱마다 시작 메뉴에서 자기 창으로 열리고, 로그인과 데이터도 따로 보관한다. 웹 앱 manifest가 없는 사이트도 페이지 제목과 아이콘으로 설치된다.
+- **최소화하면 잠들기**: 최소화한 앱은 30초 뒤 잠들고 WebView2 프로세스가 내려간다. 모든 앱이 잠들면 엔진도 끝난다. 소리 재생, 카메라·마이크·화면 공유, 파일 다운로드 중인 앱은 끝날 때까지 깨어 있다.
+- **관리 창**: 앱 열기, 사이트에서 바뀐 이름과 아이콘 반영, 이름이나 아이콘 바꾸기, 앱별 저장 공간 확인과 캐시 정리를 한다.
+- **도구 모음 대신 단축키**: Alt+←/→와 마우스 뒤로/앞으로 버튼으로 이동하고, F5로 새로고침하고, Alt+Home으로 앱 첫 페이지에 돌아간다.
+- **확인은 사용자가**: 창 제목에 항상 앱의 출처 사이트를 보여 주고, 사용자가 확인하지 않으면 아무것도 설치하지 않는다.
+- **작고 열려 있다**: Windows에 이미 있는 WebView2 엔진을 쓰고, 서명된 업데이트로 스스로 업데이트한다. 라이선스는 MIT 또는 Apache-2.0이다.
+
+## 알아 둘 점
+
+- 잠든 앱은 다시 열 때 페이지를 새로 불러온다. 처음 열 때와 비슷하게 걸린다(벤치마크에서 0.4~1.3초).
+- Chrome이나 Edge를 하루 종일 켜 두고 쓴다면, 그 브라우저로 설치한 앱은 브라우저 프로세스를 함께 쓰지만 PWA Runtime은 자기 엔진을 따로 띄운다. 이 경우 이득은 잠든 앱에서 나온다.
+
+## 설치 자세히
+
+`setup`이 하는 일: `%LOCALAPPDATA%\pwa-runtime\bin` 배치, 사용자 PATH 추가, 브라우저 확장 호스트 등록(Edge/Chrome), "설치된 앱" 등록, WebView2 런타임 확인. 확장 프로그램은 [`extension/README.md`](extension/README.md) 참고.
+
+소스에서 빌드하려면 Rust(MSVC 툴체인)와 Visual Studio Build Tools(C++ x64 도구 + Windows SDK)가 필요하다.
 ## 사용법
 
-소스에서 빌드하는 경우([요구 사항](#요구-사항) 참고):
+소스에서 빌드하는 경우([설치 자세히](#설치-자세히) 참고):
 
 ```powershell
 cargo build --release
@@ -90,7 +103,7 @@ pwa-runtime self-update           # 확인 후 받아서 설치
 
 ## 보안
 
-앱은 신뢰할 수 없는 웹 콘텐츠를 실행하므로 런타임이 페이지가 할 수 있는 일을 제한한다. 시작 URL은 https만(평문 http는 `localhost`만), 최상위 탐색은 http(s)만, 새 창은 기본 브라우저로, manifest와 아이콘은 https로만 받는다. 브라우저 확장은 URL 설치 요청만 보낼 수 있고, 호스트가 페이지와 manifest를 직접 다시 받아 Windows 확인 창에서 승인을 받은 뒤에만 설치한다.
+앱은 신뢰할 수 없는 웹 콘텐츠를 실행하므로 런타임이 페이지가 할 수 있는 일을 제한한다. 시작 URL은 https만(평문 http는 `localhost`만), 최상위 탐색은 http(s)만, 새 창을 여는 링크는 기본 브라우저로(로그인 창처럼 페이지가 크기를 정해 연 팝업만 앱에 남는다), manifest와 아이콘은 https로만 받는다. 브라우저 확장은 URL 설치 요청만 보낼 수 있고, 호스트가 페이지와 manifest를 직접 다시 받아 Windows 확인 창에서 승인을 받은 뒤에만 설치한다.
 
 취약점 신고는 [SECURITY.md](SECURITY.md)를 참고. 런타임과 확장이 무엇을 어디로 보내는지는 [PRIVACY.ko.md](PRIVACY.ko.md)에 정리되어 있다.
 
