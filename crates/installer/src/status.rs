@@ -101,19 +101,30 @@ impl DiskUsage {
     pub fn covers(&self, id: &str) -> bool {
         self.apps.contains_key(id)
     }
+
+    /// Drops an app that was deleted. Shared folders (engine, cache) keep their old sizes until the
+    /// next measurement.
+    pub fn remove_app(&mut self, id: &str) {
+        self.apps.remove(id);
+    }
 }
 
 pub fn disk_usage() -> Result<DiskUsage> {
-    let mut apps = HashMap::new();
+    disk_usage_with(|_| {})
+}
+
+/// Like [`disk_usage`], and calls `progress` with the apps measured so far after each one, so a caller
+/// can show them before the whole scan is done.
+pub fn disk_usage_with(mut progress: impl FnMut(&DiskUsage)) -> Result<DiskUsage> {
+    let mut usage = DiskUsage::default();
     for rec in registry::list()? {
         let profile = dir_size(&registry::engine_profile_dir(&rec.id)?);
-        apps.insert(rec.id, profile);
+        usage.apps.insert(rec.id, profile);
+        progress(&usage);
     }
-    Ok(DiskUsage {
-        apps,
-        engine_bytes: dir_size(&registry::engine_data_dir()?),
-        cleanable: crate::cleanup::cleanable()?,
-    })
+    usage.engine_bytes = dir_size(&registry::engine_data_dir()?);
+    usage.cleanable = crate::cleanup::cleanable()?;
+    Ok(usage)
 }
 
 /// Collects registrations and run state. Sizes come from `usage` (0 for a new app).

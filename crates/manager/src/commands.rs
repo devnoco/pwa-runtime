@@ -108,7 +108,8 @@ impl Commands {
         // Sizes are measured off the UI thread; until the first result arrives the UI shows them as pending.
         let measured = self.disk.get();
         let sizes_ready = measured.is_some();
-        let usage = measured.unwrap_or_default();
+        // Until the scan is done, the apps it has measured so far are shown as they come.
+        let usage = measured.or_else(|| self.disk.partial()).unwrap_or_default();
         let overview = status::overview(&usage)?;
         let mut changed = false;
         for app in &overview.apps {
@@ -162,6 +163,13 @@ impl Commands {
         data["runtime"] = self.runtime.status();
         data["cleanable"] = serde_json::to_value(usage.cleanable)?;
         data["sizesReady"] = json!(sizes_ready);
+        let measured_apps: Vec<&str> = overview
+            .apps
+            .iter()
+            .filter(|app| usage.covers(&app.id))
+            .map(|app| app.id.as_str())
+            .collect();
+        data["measuredApps"] = json!(measured_apps);
         // Registrations that cannot be read are left out of `apps`; list them so the user can repair them.
         let damaged: Vec<Value> = registry::damaged()?
             .into_iter()
@@ -193,7 +201,7 @@ impl Commands {
         installer::uninstall(id, purge)?;
         self.icons.remove(id);
         self.icon_colors.remove(id);
-        self.disk.invalidate();
+        self.disk.forget_app(id);
         info!("[manager] uninstalled {id} (purge={purge})");
         Ok(json!({}))
     }

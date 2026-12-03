@@ -46,6 +46,7 @@ function row(app, icon, { onOpen, onSelect }) {
     "li",
     {
       class: "app-row",
+      "data-app-id": app.id,
       tabindex: "0",
       role: "button",
       "aria-label": t("app.manageLabel", { name: app.name }),

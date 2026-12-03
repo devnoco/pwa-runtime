@@ -2,6 +2,28 @@
   padding: var(--inset);
 }
 
+.storage__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Turns beside the total while sizes are still being measured. */
+.storage__spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--mute);
+  border-radius: 50%;
+  animation: storage-spin 0.8s linear infinite;
+}
+
+@keyframes storage-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 .storage__total {
   font-size: 24px;
   font-weight: 700;
@@ -29,6 +51,38 @@
 
 .storage__segment {
   height: 100%;
+  transition: width 0.6s var(--ease);
+}
+
+/* When sizes first arrive, each app's row rises in after the one before it (delay set in the script). */
+.storage__row--enter {
+  animation: storage-row-in 0.45s var(--ease) both;
+}
+
+@keyframes storage-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Waiting for sizes: an empty bar breathing slowly, and a muted zero. */
+.storage__total--pending {
+  color: var(--mute);
+}
+
+.storage__bar--pending {
+  background: var(--surface-strong);
+  animation: storage-pending 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes storage-pending {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
 }
 
 .storage__rows li {

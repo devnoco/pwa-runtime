@@ -10,6 +10,11 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Changed
+
+- The manager's storage chart fills in as sizes are measured: each app appears as soon as its folder is measured, its bar grows and its size counts up, with a spinner beside the total until all are done. Deleting an app no longer starts the measurement over.
+- A deleted app fades and shrinks out of the manager's lists, and the other apps close the gap, instead of disappearing at once.
+
 ### Fixed
 
 - Sites whose certificate Windows trusts but the runtime's built-in list didn't (for example partner.microsoft.com) install again, instead of failing with "invalid peer certificate: UnknownIssuer". Certificates are now checked by Windows, the same way the browser does.

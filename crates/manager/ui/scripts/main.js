@@ -8,7 +8,8 @@ import { renderAppList } from "./components/app-list.js";
 import { renderMemoryNotice } from "./components/memory-notice.js";
 import { renderDamagedNotice } from "./components/damaged-notice.js";
 import { renderRuntimeNotice } from "./components/runtime-notice.js";
-import { renderStorage } from "./components/storage-summary.js";
+import { removeFromStorage, renderStorage } from "./components/storage-summary.js";
+import { vanish } from "./vanish.js";
 import { renderEmptyState } from "./components/empty-state.js";
 import { openSheet } from "./components/sheet.js";
 import { appActions } from "./components/app-actions.js";
@@ -29,6 +30,24 @@ const view = {
 const toast = createToast();
 let latest = null;
 let lastSnapshot = "";
+// While a deleted app is leaving, a refresh would remove it at once; it waits until the motion ends.
+let leaving = false;
+
+/** Deletes an app and lets it leave the list and the storage chart before the view is refreshed. */
+async function uninstall(app, purge) {
+  leaving = true;
+  try {
+    const reply = await request("uninstall", { appId: app.id, purge });
+    toast(reply.ok ? t("toast.deleted", { name: app.name }) : errorText(reply));
+    if (reply.ok) {
+      const row = [...view.list.querySelectorAll(".app-row")].find((node) => node.dataset.appId === app.id);
+      await vanish([row, removeFromStorage(view.storage, app.id)]);
+    }
+  } finally {
+    leaving = false;
+  }
+  refresh();
+}
 
 async function openApp(app, button) {
   const run = async () => {
@@ -46,10 +65,8 @@ function manage(app) {
       deleteConfirm(app, {
         onCancel: sheet.close,
         onConfirm: async ({ purge }) => {
-          const reply = await request("uninstall", { appId: app.id, purge });
           sheet.close();
-          toast(reply.ok ? t("toast.deleted", { name: app.name }) : errorText(reply));
-          refresh();
+          await uninstall(app, purge);
         },
       }),
     );
@@ -141,9 +158,17 @@ function render(overview) {
   renderStorage(view.storage, overview, { onCleanup: cleanUp });
 }
 
+// While sizes are being measured, ask more often so apps show up as soon as each one is measured.
+const MEASURING_REFRESH_MS = 300;
+let measuringPoll;
+
 async function refresh() {
+  if (leaving) return;
   const reply = await request("overview");
+  if (leaving) return;
   if (!reply.ok) return toast(errorText(reply));
+  clearTimeout(measuringPoll);
+  if (!reply.data.sizesReady && !document.hidden) measuringPoll = setTimeout(refresh, MEASURING_REFRESH_MS);
   const snapshot = JSON.stringify(reply.data);
   if (snapshot === lastSnapshot) return;
   lastSnapshot = snapshot;
@@ -159,8 +184,12 @@ function startPolling() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) clearInterval(poll);
-  else startPolling();
+  if (document.hidden) {
+    clearInterval(poll);
+    clearTimeout(measuringPoll);
+  } else {
+    startPolling();
+  }
 });
 
 applyStaticText();

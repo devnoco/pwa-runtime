@@ -39,3 +39,30 @@
     background: var(--surface);
   }
 }
+
+/* Leaving, like a drop of water drying up: the content shrinks, blurs and fades, then the space it took
+   closes (scripts/vanish.js sets the starting height). Rows and buttons have transitions of their own
+   in later stylesheets, so these win with !important while an element leaves. */
+.vanish {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.vanish > * {
+  transition: opacity 0.3s var(--ease), transform 0.3s var(--ease), filter 0.3s var(--ease) !important;
+}
+
+.vanish.vanish--closing > * {
+  opacity: 0;
+  transform: scale(0.4);
+  filter: blur(3px);
+}
+
+.vanish.vanish--closing {
+  height: 0 !important;
+  min-height: 0 !important;
+  margin-block: 0 !important;
+  padding-block: 0 !important;
+  transition: height 0.35s var(--ease) 0.2s, min-height 0.35s var(--ease) 0.2s, margin 0.35s var(--ease) 0.2s,
+    padding 0.35s var(--ease) 0.2s !important;
+}

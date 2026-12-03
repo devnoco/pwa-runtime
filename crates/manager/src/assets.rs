@@ -31,6 +31,7 @@ const FILES: &[(&str, &[u8])] = &[
     asset!("scripts/format.js"),
     asset!("scripts/app-state.js"),
     asset!("scripts/series-colors.js"),
+    asset!("scripts/vanish.js"),
     asset!("scripts/i18n/index.js"),
     asset!("scripts/i18n/locale.js"),
     asset!("scripts/i18n/korean.js"),
