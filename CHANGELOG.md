@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Fixed
+
+- Package managers such as winget can remove PWA Runtime: its "Installed apps" entry now has a quiet uninstall command that doesn't wait for a confirmation nobody can give. The entry also names devnoco as the publisher and links to the project, and a self-updated runtime brings its entry up to date when it starts.
+
 ## [0.2.4] - 2026-12-03
 
 ### Fixed

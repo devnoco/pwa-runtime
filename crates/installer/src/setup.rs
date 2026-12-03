@@ -119,9 +119,32 @@ pub fn install(extension_ids: &[String], add_to_path: bool) -> Result<SetupRepor
     create_manager_shortcut(&launcher)?;
     remove_standalone_manager_data();
 
+    write_uninstall_entry(&cli)?;
+    info!("setup complete: {}", bin.display());
+    Ok(report)
+}
+
+/// Rewrites the "Installed apps" entry the way this version writes it, if there is one. A self-update keeps
+/// the entry the first setup wrote, so the hub refreshes it when it starts.
+pub fn refresh_uninstall_entry() -> Result<()> {
+    // Only an existing entry: a development build run from target\ must not register itself.
+    if winreg::get_string(UNINSTALL_KEY, Some("DisplayName"))?.is_none() {
+        return Ok(());
+    }
+    write_uninstall_entry(&registry::bin_dir()?.join(crate::CLI_EXE))
+}
+
+fn write_uninstall_entry(cli: &Path) -> Result<()> {
     winreg::set_string(UNINSTALL_KEY, Some("DisplayName"), "PWA Runtime", false)?;
     set_display_version(env!("CARGO_PKG_VERSION"))?;
-    winreg::set_string(UNINSTALL_KEY, Some("Publisher"), "pwa-runtime", false)?;
+    // The same publisher as the store listings and the winget package (devnoco.PWARuntime).
+    winreg::set_string(UNINSTALL_KEY, Some("Publisher"), "devnoco", false)?;
+    winreg::set_string(
+        UNINSTALL_KEY,
+        Some("URLInfoAbout"),
+        "https://github.com/devnoco/pwa-runtime",
+        false,
+    )?;
     winreg::set_string(
         UNINSTALL_KEY,
         Some("InstallLocation"),
@@ -140,10 +163,15 @@ pub fn install(extension_ids: &[String], add_to_path: bool) -> Result<SetupRepor
         &format!("\"{}\" setup --uninstall", cli.display()),
         false,
     )?;
+    // Package managers (winget) remove programs without a console to answer in; the plain command asks first.
+    winreg::set_string(
+        UNINSTALL_KEY,
+        Some("QuietUninstallString"),
+        &format!("\"{}\" setup --uninstall --yes", cli.display()),
+        false,
+    )?;
     winreg::set_dword(UNINSTALL_KEY, "NoModify", 1)?;
-    winreg::set_dword(UNINSTALL_KEY, "NoRepair", 1)?;
-    info!("setup complete: {}", bin.display());
-    Ok(report)
+    winreg::set_dword(UNINSTALL_KEY, "NoRepair", 1)
 }
 
 /// Version shown in the "Installed apps" list.

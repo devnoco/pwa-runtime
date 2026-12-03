@@ -39,6 +39,9 @@ fn serve(request: HubRequest, start: HubStart) -> Result<()> {
             {
                 log::warn!("could not update the native host registration: {e:#}");
             }
+            if let Err(e) = installer::setup::refresh_uninstall_entry() {
+                log::warn!("could not update the Installed apps entry: {e:#}");
+            }
             let resolver: AppResolver = Box::new(|id| {
                 let config = installer::app_config(&registry::load(id)?)?;
                 installer::update::spawn_check_if_due(id);
