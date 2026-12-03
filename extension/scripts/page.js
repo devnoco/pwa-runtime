@@ -12,7 +12,15 @@ function readPage() {
   };
 }
 
+const UNREADABLE = { manifest: null, icon: null, title: "" };
+
+// Some pages refuse extension scripts (the browser's own extension store, for example). The runtime
+// reads the page itself when installing, so the popup carries on with what the tab shows.
 export async function inspectPage(tabId) {
-  const [frame] = await chrome.scripting.executeScript({ target: { tabId }, func: readPage });
-  return frame?.result ?? { manifest: null, icon: null, title: "" };
+  try {
+    const [frame] = await chrome.scripting.executeScript({ target: { tabId }, func: readPage });
+    return frame?.result ?? UNREADABLE;
+  } catch {
+    return UNREADABLE;
+  }
 }

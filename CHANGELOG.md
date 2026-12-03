@@ -13,6 +13,7 @@ Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTI
 ### Fixed
 
 - Sites whose certificate Windows trusts but the runtime's built-in list didn't (for example partner.microsoft.com) install again, instead of failing with "invalid peer certificate: UnknownIssuer". Certificates are now checked by Windows, the same way the browser does.
+- The browser extension offers to install pages that don't let extensions read them, such as the Chrome Web Store developer dashboard, instead of showing "The extensions gallery cannot be scripted".
 
 ## [0.2.1] - 2026-12-02
 
