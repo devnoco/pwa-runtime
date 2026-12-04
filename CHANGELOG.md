@@ -10,6 +10,11 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Changed
+
+- The browser extension's "PWA Runtime isn't installed" message says to double-click pwa-runtime.exe instead of running `pwa-runtime setup`.
+- New store screenshots and README animation for the current manager (Close all, AI access), and a screenshot about using apps with AI assistants.
+
 ## [0.5.4] - 2026-12-05
 
 ### Fixed

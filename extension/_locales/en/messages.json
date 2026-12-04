@@ -12,7 +12,7 @@
     "message": "Checking"
   },
   "hostMissing": {
-    "message": "PWA Runtime isn't installed on this PC. Download it, extract it and run pwa-runtime setup, then try again."
+    "message": "PWA Runtime isn't on this PC yet. Download it, extract it and double-click pwa-runtime.exe to install."
   },
   "open": {
     "message": "Open"

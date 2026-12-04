@@ -12,7 +12,7 @@
     "message": "확인 중"
   },
   "hostMissing": {
-    "message": "이 PC에 PWA Runtime이 설치되어 있지 않아요. 내려받아 압축을 풀고 pwa-runtime setup을 실행한 뒤 다시 시도해 주세요."
+    "message": "이 PC에 PWA Runtime이 없어요. 내려받아 압축을 풀고 pwa-runtime.exe를 더블클릭하면 설치돼요."
   },
   "open": {
     "message": "열기"
