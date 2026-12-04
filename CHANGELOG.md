@@ -13,6 +13,7 @@ Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTI
 ### Fixed
 
 - An app opened from the browser extension no longer holds on to the browser's connection to PWA Runtime until the app closes. The extension's helper passed its pipes to the app it started; now it keeps them, as the MCP server already did.
+- The MCP `navigate` tool answers with where it went instead of the DevTools protocol's frame details, says so when the page refuses an address, and rejects something that isn't an address, back, forward or reload before trying.
 
 ## [0.5.3] - 2026-12-05
 

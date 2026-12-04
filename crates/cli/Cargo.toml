@@ -16,6 +16,7 @@ pwa-runtime-core = { version = "0.5.0", path = "../runtime" }
 pwa-runtime-installer = { version = "0.5.0", path = "../installer" }
 pwa-runtime-manager = { version = "0.5.0", path = "../manager" }
 serde_json = "1.0.154"
+url = "2.5.9"
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]

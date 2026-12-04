@@ -357,11 +357,32 @@ pub(crate) fn run(webview: &wry::WebView, token: &str, request: Value) -> Result
         }
         "navigate" => {
             let to = s("to").context("navigate needs `to`")?;
+            // Say what was asked rather than the protocol's internals (frame IDs and the like).
+            let went = json!({ "to": to });
+            let finish: Done = Box::new(move |r: Result<Value>| finish(r.map(|_| went)));
             Box::new(move || match to.as_str() {
                 "back" => evaluate(&core, "history.back(), true", finish),
                 "forward" => evaluate(&core, "history.forward(), true", finish),
                 "reload" => cdp(&core, "Page.reload", json!({}), finish),
-                url => cdp(&core, "Page.navigate", json!({ "url": url }), finish),
+                url => cdp(
+                    &core,
+                    "Page.navigate",
+                    json!({ "url": url }),
+                    Box::new(move |r: Result<Value>| {
+                        // A navigation the page refuses (bad address, blocked) comes back as errorText.
+                        let failed = r
+                            .as_ref()
+                            .ok()
+                            .and_then(|v| v.get("errorText"))
+                            .and_then(Value::as_str)
+                            .filter(|e| !e.is_empty())
+                            .map(str::to_string);
+                        finish(match failed {
+                            Some(e) => Err(anyhow::anyhow!("could not open the address: {e}")),
+                            None => r,
+                        })
+                    }),
+                ),
             })
         }
         "run_script" => {

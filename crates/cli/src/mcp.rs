@@ -322,6 +322,15 @@ fn call(name: &str, args: &Value) -> Result<Value> {
         "click" | "type_text" | "press_key" | "scroll" | "navigate" | "run_script" => {
             let mut request = args.clone();
             let app = string_arg(args, "app_id")?;
+            if name == "navigate" {
+                let to = string_arg(args, "to")?;
+                let known = matches!(to.as_str(), "back" | "forward" | "reload");
+                let web =
+                    url::Url::parse(&to).is_ok_and(|u| matches!(u.scheme(), "https" | "http"));
+                if !known && !web {
+                    bail!("`to` must be an https address, or back, forward or reload; got {to:?}");
+                }
+            }
             request["action"] = json!(name);
             act(&app, request)
         }
