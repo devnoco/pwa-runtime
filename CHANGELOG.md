@@ -10,6 +10,8 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.5.4] - 2026-12-05
+
 ### Fixed
 
 - An app opened from the browser extension no longer holds on to the browser's connection to PWA Runtime until the app closes. The extension's helper passed its pipes to the app it started; now it keeps them, as the MCP server already did.
@@ -184,7 +186,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.5.3...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.5.4...HEAD
+[0.5.4]: https://github.com/devnoco/pwa-runtime/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/devnoco/pwa-runtime/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/devnoco/pwa-runtime/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/devnoco/pwa-runtime/compare/v0.5.0...v0.5.1
