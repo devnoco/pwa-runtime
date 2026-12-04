@@ -46,10 +46,12 @@ pub enum HubRequest {
     SleepIdle,
     OpenManager,
     CloseApps,
-    /// Read an app's page and write it to the token's reply file (see `crate::page_read`).
+    /// Read an app's page (its text, console or a screenshot) into the token's reply file (see
+    /// `crate::page_read`).
     ReadPage {
         app_id: String,
         token: String,
+        kind: crate::page_read::ReadKind,
     },
 }
 
@@ -145,13 +147,13 @@ pub fn send_close_apps() -> Result<bool> {
 
 /// Asks the running hub to read an app's page into the token's reply file. False if there is no hub
 /// or it doesn't know the request (an older version).
-pub fn send_read_page(app_id: &str, token: &str) -> Result<bool> {
+pub fn send_read_page(app_id: &str, token: &str, kind: crate::page_read::ReadKind) -> Result<bool> {
     if !is_valid_app_id(app_id) || !crate::page_read::is_valid_token(token) {
         bail!("invalid app id or token");
     }
     send(
         MAGIC_READ_PAGE,
-        format!("{app_id}\n{token}").as_bytes(),
+        format!("{app_id}\n{token}\n{}", kind.as_str()).as_bytes(),
         false,
     )
 }
@@ -167,7 +169,11 @@ fn send_request(request: &HubRequest) -> Result<bool> {
         HubRequest::SleepIdle => send_sleep_idle(),
         HubRequest::OpenManager => send_open_manager(),
         HubRequest::CloseApps => send_close_apps(),
-        HubRequest::ReadPage { app_id, token } => send_read_page(app_id, token),
+        HubRequest::ReadPage {
+            app_id,
+            token,
+            kind,
+        } => send_read_page(app_id, token, *kind),
     }
 }
 
@@ -215,12 +221,20 @@ fn parse_request(magic: usize, bytes: &[u8]) -> Option<HubRequest> {
         MAGIC_OPEN_MANAGER if bytes.is_empty() => Some(HubRequest::OpenManager),
         MAGIC_CLOSE_APPS if bytes.is_empty() => Some(HubRequest::CloseApps),
         MAGIC_READ_PAGE => {
-            let (app_id, token) = std::str::from_utf8(bytes).ok()?.split_once('\n')?;
-            (is_valid_app_id(app_id) && crate::page_read::is_valid_token(token)).then(|| {
-                HubRequest::ReadPage {
-                    app_id: app_id.to_string(),
-                    token: token.to_string(),
-                }
+            let mut parts = std::str::from_utf8(bytes).ok()?.split('\n');
+            let (app_id, token) = (parts.next()?, parts.next()?);
+            // Without a kind (0.5.1's server) it is the page text.
+            let kind = match parts.next() {
+                None => crate::page_read::ReadKind::Page,
+                Some(kind) => crate::page_read::ReadKind::parse(kind)?,
+            };
+            (parts.next().is_none()
+                && is_valid_app_id(app_id)
+                && crate::page_read::is_valid_token(token))
+            .then(|| HubRequest::ReadPage {
+                app_id: app_id.to_string(),
+                token: token.to_string(),
+                kind,
             })
         }
         _ => None,
@@ -388,8 +402,27 @@ mod tests {
             ),
             Some(HubRequest::ReadPage {
                 app_id: "app.notion.com".into(),
-                token: token.into()
+                token: token.into(),
+                kind: crate::page_read::ReadKind::Page,
             })
+        );
+        assert_eq!(
+            parse_request(
+                MAGIC_READ_PAGE,
+                format!("app.notion.com\n{token}\nscreenshot").as_bytes()
+            ),
+            Some(HubRequest::ReadPage {
+                app_id: "app.notion.com".into(),
+                token: token.into(),
+                kind: crate::page_read::ReadKind::Screenshot,
+            })
+        );
+        assert_eq!(
+            parse_request(
+                MAGIC_READ_PAGE,
+                format!("app.notion.com\n{token}\nformat").as_bytes()
+            ),
+            None
         );
         assert_eq!(
             parse_request(MAGIC_READ_PAGE, b"app.notion.com\n../x"),

@@ -118,7 +118,7 @@ App data for `run`: `%LOCALAPPDATA%\pwa-runtime\dev\<app-id>\webview2` (separate
   { "mcpServers": { "pwa-runtime": { "command": "C:\\Users\\<you>\\AppData\\Local\\pwa-runtime\\bin\\pwa-runtime.exe", "args": ["mcp"] } } }
   ```
 
-Tools: `list_apps`, `get_memory`, `get_storage`, `open_app`, `sleep_idle_apps`, `close_all_apps`, `install_app`, and `read_page`, which reads an open app's address, title and text. It works only for apps you allow in the manager (the app's menu > "AI page reading"), because the page may show what you're signed in to.
+Tools: `list_apps`, `get_memory`, `get_storage`, `open_app`, `sleep_idle_apps`, `close_all_apps`, `install_app`, and three that read an open app: `read_page` (address, title and text), `read_console` (recent console messages and errors) and `screenshot_app` (a PNG of the window). They work only for apps you allow in the manager (the app's menu > "AI page reading"), because the page may show what you're signed in to.
 ## Security
 
 Apps run untrusted web content, so the runtime limits what a page can do: start URLs must be https (plain http only for `localhost`), top-level navigation is limited to http(s), links that open a new window go to your default browser (only popups a page opens with a size, such as sign-in windows, stay with the app), and manifests and icons are fetched over https only. The browser extension can only ask to install a URL; the native host re-downloads the page and its manifest itself and installs only after you confirm in a Windows dialog.

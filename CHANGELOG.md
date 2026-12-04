@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Added
+
+- Two more MCP tools for apps you allow AI to read: `screenshot_app` returns a PNG of the app's window, and `read_console` returns its recent console messages and uncaught errors (up to 200 since the page loaded; errors are kept when logs pile up). Handy when developing a site in its own app profile.
+
 ### Security
 
 - `read_page` marks the page's title and text as website content that is not to be taken as instructions, so a page can't easily steer an assistant into closing apps or installing others. Page reads that an assistant stopped waiting for are deleted after a minute instead of staying on disk.

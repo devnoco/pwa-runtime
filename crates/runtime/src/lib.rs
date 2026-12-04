@@ -117,10 +117,12 @@ pub(crate) enum UserEvent {
     SetHibernateAfter(String, Option<Duration>),
     /// Whether AI assistants may read an app's page changed. Applies to its open window right away.
     SetAiRead(String, bool),
-    /// An AI assistant asked for an app's page; the reply goes to the token's file (see `page_read`).
+    /// An AI assistant asked for an app's page, console or screenshot; the reply goes to the token's
+    /// file (see `page_read`).
     ReadPage {
         app_id: String,
         token: String,
+        kind: page_read::ReadKind,
     },
     /// Find out which engine processes serve which app (for the manager's memory figures).
     SurveyProcesses,
@@ -251,6 +253,7 @@ impl AppWindow {
             })
             .with_initialization_script(theme_color::SCRIPT)
             .with_initialization_script(activity::SCRIPT)
+            .with_initialization_script(page_read::CONSOLE_CAPTURE)
             .with_initialization_script(history_keys::script(self.config.start_url.as_str()))
             .with_ipc_handler(move |request| {
                 // Only short messages from the app's own origin are handled: theme-color and capture state.
@@ -840,9 +843,15 @@ fn serve(
                 hub::HubRequest::SleepIdle => UserEvent::SleepIdle,
                 hub::HubRequest::OpenManager => UserEvent::OpenPanel,
                 hub::HubRequest::CloseApps => UserEvent::CloseAll { panel: false },
-                hub::HubRequest::ReadPage { app_id, token } => {
-                    UserEvent::ReadPage { app_id, token }
-                }
+                hub::HubRequest::ReadPage {
+                    app_id,
+                    token,
+                    kind,
+                } => UserEvent::ReadPage {
+                    app_id,
+                    token,
+                    kind,
+                },
             };
             if let Ok(p) = ipc_proxy.lock() {
                 let _ = p.send_event(event);
@@ -959,7 +968,11 @@ fn serve(
                     app.config.ai_read = allow;
                 }
             }
-            Event::UserEvent(UserEvent::ReadPage { app_id, token }) => {
+            Event::UserEvent(UserEvent::ReadPage {
+                app_id,
+                token,
+                kind,
+            }) => {
                 let app = apps.values().find(|a| a.config.app_id == app_id);
                 match app {
                     None => page_read::write_reply(
@@ -980,15 +993,25 @@ fn serve(
                             ),
                         ),
                         Some(webview) => {
-                            info!("[{app_id}] AI read the page");
+                            info!("[{app_id}] AI read the {}", kind.as_str());
                             let reply_token = token.clone();
-                            if let Err(e) = webview.evaluate_script_with_callback(
-                                page_read::SCRIPT,
-                                move |json| page_read::write_reply(&reply_token, &json),
-                            ) {
+                            let script = match kind {
+                                page_read::ReadKind::Page => Some(page_read::SCRIPT),
+                                page_read::ReadKind::Console => Some(page_read::CONSOLE_READ),
+                                page_read::ReadKind::Screenshot => None,
+                            };
+                            let started = match script {
+                                Some(script) => webview
+                                    .evaluate_script_with_callback(script, move |json| {
+                                        page_read::write_reply(&reply_token, &json)
+                                    })
+                                    .map_err(anyhow::Error::from),
+                                None => page_read::capture(webview, &token),
+                            };
+                            if let Err(e) = started {
                                 page_read::write_reply(
                                     &token,
-                                    &page_read::error_json(&format!("could not read the page: {e}")),
+                                    &page_read::error_json(&format!("could not read the app: {e:#}")),
                                 );
                             }
                         }
