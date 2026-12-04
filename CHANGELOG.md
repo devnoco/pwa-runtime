@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Security
+
+- `read_page` marks the page's title and text as website content that is not to be taken as instructions, so a page can't easily steer an assistant into closing apps or installing others. Page reads that an assistant stopped waiting for are deleted after a minute instead of staying on disk.
+
 ## [0.5.1] - 2026-12-04
 
 ### Added
