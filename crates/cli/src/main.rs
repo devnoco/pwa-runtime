@@ -1,5 +1,6 @@
 //! pwa-runtime CLI: doctor / inspect / run / install / list / launch / info / update / uninstall / setup
 
+mod mcp;
 mod text;
 
 use std::io::{BufRead, Write};
@@ -156,6 +157,8 @@ enum Command {
     Manager,
     /// Free memory used by minimized apps now (they reload when opened)
     Sleep,
+    /// Serve the Model Context Protocol on stdin/stdout, so an AI assistant can see and manage apps
+    Mcp,
     /// Install the runtime for this user (no admin rights needed)
     Setup {
         /// Remove the runtime (including shortcuts of installed apps)
@@ -179,7 +182,13 @@ enum Command {
 fn main() -> Result<()> {
     let double_clicked = std::env::args_os().len() == 1 && started_by_double_click();
     // Progress logs are for terminals; a double-click shows only the messages meant for people.
-    let level = if double_clicked { "warn" } else { "info" };
+    // The MCP server answers on stdout; its logs (stderr) stay quiet unless asked for.
+    let mcp = std::env::args().nth(1).as_deref() == Some("mcp");
+    let level = if double_clicked || mcp {
+        "warn"
+    } else {
+        "info"
+    };
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or(level)).init();
     if double_clicked {
         return double_click_setup();
@@ -235,6 +244,7 @@ fn double_click_setup() -> Result<()> {
 fn run(command: Command) -> Result<()> {
     match command {
         Command::Doctor => doctor(),
+        Command::Mcp => mcp::serve(),
         Command::RegisterHost { extension_id } => {
             let bin = installer::deploy_binaries()?;
             let host = bin.with_file_name(native_host::HOST_EXE);

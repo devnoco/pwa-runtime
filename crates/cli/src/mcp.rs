@@ -1,0 +1,507 @@
+//! `pwa-runtime mcp`: a Model Context Protocol server on stdin/stdout, so an AI assistant can see and
+//! manage the installed apps. It reads one JSON-RPC message per line and answers on stdout; logs go
+//! to stderr.
+//!
+//! What it may do is deliberately small: look (apps, memory, storage), open an app, put minimized apps
+//! to sleep and close all apps. Installing asks the user in a Windows dialog first, like the browser
+//! extension; nothing here uninstalls or deletes data.
+
+use std::collections::{HashMap, HashSet};
+use std::io::{BufRead, Write};
+
+use anyhow::{Context, Result, bail};
+use pwa_runtime_core::AppOrigin;
+use pwa_runtime_installer::{self as installer, InstallOptions, ManifestInfo, registry, status};
+use serde_json::{Value, json};
+
+/// The protocol revision answered when a client asks for one this server doesn't know.
+const LATEST_PROTOCOL: &str = "2025-06-18";
+const KNOWN_PROTOCOLS: &[&str] = &["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
+
+pub fn serve() -> Result<()> {
+    keep_std_handles_to_this_process();
+    let stdin = std::io::stdin();
+    let mut stdout = std::io::stdout().lock();
+    for line in stdin.lock().lines() {
+        let line = line?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        if let Some(reply) = handle_line(&line) {
+            writeln!(stdout, "{reply}")?;
+            stdout.flush()?;
+        }
+    }
+    Ok(())
+}
+
+/// Makes this process's stdin, stdout and stderr non-inheritable. Processes started from here (an app
+/// that becomes the hub and lives on) would otherwise inherit the client's pipes and keep them open, so
+/// the client would never see this server's output end. Setting their own stdio to null isn't enough:
+/// Windows hands every inheritable handle to a child.
+fn keep_std_handles_to_this_process() {
+    use windows::Win32::Foundation::{HANDLE_FLAG_INHERIT, HANDLE_FLAGS, SetHandleInformation};
+    use windows::Win32::System::Console::{
+        GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+    };
+    for which in [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
+        // SAFETY: only changes the inherit flag of this process's own standard handles.
+        unsafe {
+            if let Ok(handle) = GetStdHandle(which)
+                && !handle.is_invalid()
+            {
+                let _ = SetHandleInformation(handle, HANDLE_FLAG_INHERIT.0, HANDLE_FLAGS(0));
+            }
+        }
+    }
+}
+
+/// Answers one message; `None` for notifications, which get no reply.
+fn handle_line(line: &str) -> Option<Value> {
+    let message: Value = match serde_json::from_str(line) {
+        Ok(v) => v,
+        Err(e) => {
+            return Some(error_reply(
+                Value::Null,
+                -32700,
+                &format!("parse error: {e}"),
+            ));
+        }
+    };
+    let id = message.get("id").cloned();
+    let method = message.get("method").and_then(Value::as_str).unwrap_or("");
+    let params = message.get("params").cloned().unwrap_or(Value::Null);
+    let id = id?; // notifications (initialized, cancelled, ...) need no answer
+    Some(match method {
+        "initialize" => {
+            let asked = params
+                .get("protocolVersion")
+                .and_then(Value::as_str)
+                .unwrap_or(LATEST_PROTOCOL);
+            let version = if KNOWN_PROTOCOLS.contains(&asked) {
+                asked
+            } else {
+                LATEST_PROTOCOL
+            };
+            ok_reply(
+                id,
+                json!({
+                    "protocolVersion": version,
+                    "capabilities": { "tools": {} },
+                    "serverInfo": { "name": "pwa-runtime", "version": env!("CARGO_PKG_VERSION") },
+                    "instructions": "Manage web apps installed with PWA Runtime on this Windows PC. \
+                        Apps sleep (free their memory) when minimized; opening one wakes it. \
+                        Installing shows the user a confirmation dialog; nothing here uninstalls apps.",
+                }),
+            )
+        }
+        "ping" => ok_reply(id, json!({})),
+        "tools/list" => ok_reply(id, json!({ "tools": tools() })),
+        "tools/call" => {
+            let name = params.get("name").and_then(Value::as_str).unwrap_or("");
+            let args = params.get("arguments").cloned().unwrap_or(json!({}));
+            match call(name, &args) {
+                Ok(result) => ok_reply(
+                    id,
+                    json!({
+                        "content": [{ "type": "text", "text": result.to_string() }],
+                        "structuredContent": result,
+                    }),
+                ),
+                Err(e) if e.is::<UnknownTool>() => error_reply(id, -32602, &format!("{e}")),
+                Err(e) => ok_reply(
+                    id,
+                    json!({ "content": [{ "type": "text", "text": format!("{e:#}") }], "isError": true }),
+                ),
+            }
+        }
+        other => error_reply(id, -32601, &format!("method not found: {other}")),
+    })
+}
+
+fn ok_reply(id: Value, result: Value) -> Value {
+    json!({ "jsonrpc": "2.0", "id": id, "result": result })
+}
+
+fn error_reply(id: Value, code: i64, message: &str) -> Value {
+    json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
+}
+
+#[derive(Debug)]
+struct UnknownTool(String);
+
+impl std::fmt::Display for UnknownTool {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "unknown tool: {}", self.0)
+    }
+}
+
+impl std::error::Error for UnknownTool {}
+
+fn tools() -> Value {
+    let no_args = json!({ "type": "object", "properties": {} });
+    let app_id = json!({
+        "type": "object",
+        "properties": { "app_id": { "type": "string", "description": "App ID from list_apps (e.g. memo.devnoco.com), or the app's name (e.g. Notion)" } },
+        "required": ["app_id"],
+    });
+    json!([
+        {
+            "name": "list_apps",
+            "description": "List installed apps: ID, name, address, state (closed, active, idle = minimized, hibernated = asleep with its memory freed) and how long each waits after minimizing before it sleeps (sleepAfterSeconds; null means it never sleeps on its own).",
+            "inputSchema": no_args,
+            "annotations": { "readOnlyHint": true },
+        },
+        {
+            "name": "get_memory",
+            "description": "Memory PWA Runtime uses now in total (private working set, like Task Manager's Memory column), with the number of processes and the apps that are open.",
+            "inputSchema": no_args,
+            "annotations": { "readOnlyHint": true },
+        },
+        {
+            "name": "get_storage",
+            "description": "Disk space each app's data uses, the cache that can be cleared, and the folder app data is kept in.",
+            "inputSchema": no_args,
+            "annotations": { "readOnlyHint": true },
+        },
+        {
+            "name": "open_app",
+            "description": "Open an installed app in its own window, or bring it to the front (waking it if it sleeps).",
+            "inputSchema": app_id,
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true },
+        },
+        {
+            "name": "sleep_idle_apps",
+            "description": "Put minimized apps to sleep now to free their memory. Apps playing sound, in a call or downloading stay awake.",
+            "inputSchema": no_args,
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true },
+        },
+        {
+            "name": "close_all_apps",
+            "description": "Close every open app window, as if the user closed each one. Unsaved input in a page may be lost.",
+            "inputSchema": no_args,
+            "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true },
+        },
+        {
+            "name": "install_app",
+            "description": "Install a website or web app as a Windows app. The user sees a Windows dialog with the app's name and address and must choose Yes; returns whether they did.",
+            "inputSchema": {
+                "type": "object",
+                "properties": { "url": { "type": "string", "description": "https address of the site" } },
+                "required": ["url"],
+            },
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "openWorldHint": true },
+        },
+    ])
+}
+
+fn call(name: &str, args: &Value) -> Result<Value> {
+    match name {
+        "list_apps" => list_apps(),
+        "get_memory" => get_memory(),
+        "get_storage" => get_storage(),
+        "open_app" => open_app(&string_arg(args, "app_id")?),
+        "sleep_idle_apps" => hub_request(
+            pwa_runtime_core::hub::send_sleep_idle()?,
+            "Minimized apps go to sleep now.",
+        ),
+        "close_all_apps" => hub_request(
+            pwa_runtime_core::hub::send_close_apps()?,
+            "Every open app is closing.",
+        ),
+        "install_app" => install_app(&string_arg(args, "url")?),
+        other => Err(UnknownTool(other.to_string()).into()),
+    }
+}
+
+/// The answer to a request sent to the hub. A hub that is running but refused it is an older version
+/// that doesn't know the request.
+fn hub_request(accepted: bool, done: &str) -> Result<Value> {
+    let note = if accepted {
+        done
+    } else if pwa_runtime_core::hub::is_running() {
+        "The running PWA Runtime is an older version that can't do this. Update it from the manager, then close and reopen it."
+    } else {
+        "No app is open."
+    };
+    Ok(json!({ "done": accepted, "note": note }))
+}
+
+fn string_arg(args: &Value, key: &str) -> Result<String> {
+    args.get(key)
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .with_context(|| format!("missing argument: {key}"))
+}
+
+fn list_apps() -> Result<Value> {
+    let overview = status::overview(&status::DiskUsage::default())?;
+    let apps: Vec<Value> = overview
+        .apps
+        .iter()
+        .map(|a| {
+            json!({
+                "id": a.id,
+                "name": a.name,
+                "address": a.start_url,
+                "state": a.state,
+                "sleepAfterSeconds": (a.hibernate_after_secs > 0).then_some(a.hibernate_after_secs),
+            })
+        })
+        .collect();
+    Ok(json!({ "apps": apps }))
+}
+
+fn get_memory() -> Result<Value> {
+    let pids = runtime_processes();
+    let bytes: u64 = pids
+        .iter()
+        .filter_map(|&pid| pwa_runtime_core::memory::private_working_set(pid))
+        .sum();
+    let overview = status::overview(&status::DiskUsage::default())?;
+    let open: Vec<Value> = overview
+        .apps
+        .iter()
+        .filter(|a| a.state != "closed")
+        .map(|a| json!({ "id": a.id, "name": a.name, "state": a.state }))
+        .collect();
+    Ok(json!({
+        "totalBytes": bytes,
+        "total": human(bytes),
+        "processes": pids.len(),
+        "openApps": open,
+        "note": "Per-app figures are in the PWA Runtime manager window.",
+    }))
+}
+
+fn get_storage() -> Result<Value> {
+    let usage = status::disk_usage()?;
+    let overview = status::overview(&usage)?;
+    let apps: Vec<Value> = overview
+        .apps
+        .iter()
+        .map(|a| json!({ "id": a.id, "name": a.name, "bytes": a.profile_bytes, "size": human(a.profile_bytes) }))
+        .collect();
+    Ok(json!({
+        "apps": apps,
+        "cacheBytes": usage.cleanable.cache_bytes,
+        "cache": human(usage.cleanable.cache_bytes),
+        "dataFolder": registry::configured_engine_dir()?,
+    }))
+}
+
+fn open_app(app: &str) -> Result<Value> {
+    let id = find_app(app)?;
+    let launcher = registry::bin_dir()?.join(installer::LAUNCHER_EXE);
+    // The launcher may become the hub and live on; it must not hold this server's stdout, or the
+    // client would never see the server's output end.
+    std::process::Command::new(&launcher)
+        .arg(&id)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .with_context(|| format!("cannot start {}", launcher.display()))?;
+    Ok(json!({ "opened": id }))
+}
+
+/// The installed app `query` names: its ID, or its name, or a part of either that only one app has.
+/// People say "Notion", not "app.notion.com".
+fn find_app(query: &str) -> Result<String> {
+    let query = query.trim().to_lowercase();
+    let apps = registry::list()?;
+    if let Some(app) = apps
+        .iter()
+        .find(|a| a.id == query || a.name.to_lowercase() == query)
+    {
+        return Ok(app.id.clone());
+    }
+    let matches: Vec<&registry::AppRecord> = apps
+        .iter()
+        .filter(|a| a.id.contains(&query) || a.name.to_lowercase().contains(&query))
+        .collect();
+    match matches.as_slice() {
+        [one] => Ok(one.id.clone()),
+        [] => bail!("no installed app matches \"{query}\"; see list_apps"),
+        many => {
+            let names: Vec<String> = many
+                .iter()
+                .map(|a| format!("{} ({})", a.name, a.id))
+                .collect();
+            bail!(
+                "\"{query}\" matches several apps: {}; pass the app ID",
+                names.join(", ")
+            )
+        }
+    }
+}
+
+fn install_app(url: &str) -> Result<Value> {
+    let info = installer::fetch_manifest(url)?;
+    let id = installer::resolve_app_id(&info, None)?;
+    if registry::exists(&id)? {
+        return Ok(
+            json!({ "installed": false, "appId": id, "note": "Already installed; use open_app." }),
+        );
+    }
+    if !confirm_install(&info, &id) {
+        return Ok(json!({ "installed": false, "appId": id, "note": "The user declined." }));
+    }
+    let record = installer::install(
+        &info,
+        &InstallOptions {
+            app_id: Some(id.clone()),
+            desktop_shortcut: false,
+            hibernate_after_secs: 30, // the same as installs from the browser extension
+            replace: false,
+        },
+    )?;
+    Ok(json!({ "installed": true, "appId": record.id, "name": record.name }))
+}
+
+/// The same question the browser extension's installs ask, naming who asked.
+fn confirm_install(info: &ManifestInfo, app_id: &str) -> bool {
+    let name = &info.name;
+    let origin = AppOrigin::new(&info.start_url).display();
+    let website = if info.manifest_url.is_none() {
+        pwa_runtime_core::locale::pick(
+            "\n이 사이트에는 웹 앱 정보(manifest)가 없어서 페이지 제목과 아이콘으로 설치해요.",
+            "\nThis site has no web app manifest, so it is installed with the page's title and icon.",
+        )
+    } else {
+        ""
+    };
+    let text = pwa_runtime_core::say!(
+        ko: "AI 도우미가 다음 웹 앱의 설치를 요청했어요.\n\n이름: {name}\n출처: {origin}\n앱 ID: {app_id}\n\n이 앱은 위 사이트의 코드를 실행하고 해당 사이트와 통신해요.{website}\n시작 메뉴에 추가하고 설치할까요?",
+        en: "An AI assistant asked to install this web app.\n\nName: {name}\nOrigin: {origin}\nApp ID: {app_id}\n\nThe app runs code from this site and talks to it.{website}\nInstall it and add it to the Start menu?",
+    );
+    let caption =
+        pwa_runtime_core::locale::pick("pwa-runtime: 앱 설치", "pwa-runtime: Install app");
+    ask_yes_no(&text, caption)
+}
+
+fn ask_yes_no(text: &str, caption: &str) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        IDYES, MB_DEFBUTTON2, MB_ICONQUESTION, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO, MessageBoxW,
+    };
+    use windows::core::HSTRING;
+    // SAFETY: a synchronous message box with strings that live for the call; "No" is the default.
+    let answer = unsafe {
+        MessageBoxW(
+            None,
+            &HSTRING::from(text),
+            &HSTRING::from(caption),
+            MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_SETFOREGROUND | MB_TOPMOST,
+        )
+    };
+    answer == IDYES
+}
+
+/// The hub, apps and their WebView2 engine processes: every pwa-launch.exe and all it started.
+fn runtime_processes() -> Vec<u32> {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
+        TH32CS_SNAPPROCESS,
+    };
+    let mut parent: HashMap<u32, u32> = HashMap::new();
+    let mut roots: HashSet<u32> = HashSet::new();
+    // SAFETY: walks a process snapshot with a correctly sized entry and closes the snapshot after.
+    unsafe {
+        let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
+            return Vec::new();
+        };
+        let mut entry = PROCESSENTRY32W {
+            dwSize: size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
+        let mut more = Process32FirstW(snapshot, &mut entry).is_ok();
+        while more {
+            let len = entry
+                .szExeFile
+                .iter()
+                .position(|&c| c == 0)
+                .unwrap_or(entry.szExeFile.len());
+            let exe = String::from_utf16_lossy(&entry.szExeFile[..len]);
+            parent.insert(entry.th32ProcessID, entry.th32ParentProcessID);
+            if exe.eq_ignore_ascii_case(installer::LAUNCHER_EXE) {
+                roots.insert(entry.th32ProcessID);
+            }
+            more = Process32NextW(snapshot, &mut entry).is_ok();
+        }
+        let _ = CloseHandle(snapshot);
+    }
+    // Everything whose chain of parents reaches a launcher process.
+    let mut tree: Vec<u32> = parent
+        .keys()
+        .copied()
+        .filter(|&pid| {
+            let mut p = pid;
+            for _ in 0..16 {
+                if roots.contains(&p) {
+                    return true;
+                }
+                match parent.get(&p) {
+                    Some(&up) if up != p && up != 0 => p = up,
+                    _ => return false,
+                }
+            }
+            false
+        })
+        .collect();
+    tree.sort_unstable();
+    tree
+}
+
+fn human(bytes: u64) -> String {
+    let mb = bytes as f64 / 1_000_000.0;
+    if mb >= 1000.0 {
+        format!("{:.2} GB", mb / 1000.0)
+    } else {
+        format!("{mb:.1} MB")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn answers_the_handshake_and_lists_tools() {
+        let init = handle_line(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}"#).unwrap();
+        assert_eq!(init["result"]["protocolVersion"], "2025-06-18");
+        assert!(init["result"]["capabilities"]["tools"].is_object());
+        assert!(handle_line(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).is_none());
+        let list = handle_line(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#).unwrap();
+        let names: Vec<&str> = list["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["name"].as_str().unwrap())
+            .collect();
+        assert!(names.contains(&"list_apps") && names.contains(&"install_app"));
+        assert!(
+            !names
+                .iter()
+                .any(|n| n.contains("uninstall") || n.contains("delete"))
+        );
+    }
+
+    #[test]
+    fn unknown_protocols_get_the_latest_and_bad_input_gets_errors() {
+        let init = handle_line(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1999-01-01"}}"#).unwrap();
+        assert_eq!(init["result"]["protocolVersion"], LATEST_PROTOCOL);
+        assert_eq!(handle_line("not json").unwrap()["error"]["code"], -32700);
+        assert_eq!(
+            handle_line(r#"{"jsonrpc":"2.0","id":3,"method":"nope"}"#).unwrap()["error"]["code"],
+            -32601
+        );
+        let unknown = handle_line(
+            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"format_disk"}}"#,
+        )
+        .unwrap();
+        assert_eq!(unknown["error"]["code"], -32602);
+        let missing = handle_line(r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"open_app","arguments":{}}}"#).unwrap();
+        assert_eq!(missing["result"]["isError"], true);
+    }
+}

@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Added
+
+- `pwa-runtime mcp` serves the Model Context Protocol, so an AI assistant such as Claude can list apps, see their memory and storage, open one, put minimized apps to sleep and close them all. Installing asks you in a Windows dialog first; it cannot uninstall apps or delete data.
+
 ## [0.4.2] - 2026-12-04
 
 ### Changed

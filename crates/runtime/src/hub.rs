@@ -32,6 +32,8 @@ const MAGIC_OPEN: usize = 0x5057_414F;
 const MAGIC_SLEEP_IDLE: usize = 0x5057_4153;
 /// "PWAM": open the manager.
 const MAGIC_OPEN_MANAGER: usize = 0x5057_414D;
+/// "PWAC": close every open app (the manager stays).
+const MAGIC_CLOSE_APPS: usize = 0x5057_4143;
 
 /// A request received by the hub.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,6 +41,7 @@ pub enum HubRequest {
     Open(String),
     SleepIdle,
     OpenManager,
+    CloseApps,
 }
 
 /// App ID format check; also satisfies WebView2 profile name rules. Names starting with `_` are reserved for runtime profiles such as the manager.
@@ -126,6 +129,11 @@ pub fn send_sleep_idle() -> Result<bool> {
     send(MAGIC_SLEEP_IDLE, &[], false)
 }
 
+/// Sends "close every open app" to the running hub. False if there is no hub.
+pub fn send_close_apps() -> Result<bool> {
+    send(MAGIC_CLOSE_APPS, &[], false)
+}
+
 /// Sends "open the manager" to the running hub. False if there is no hub.
 pub fn send_open_manager() -> Result<bool> {
     send(MAGIC_OPEN_MANAGER, &[], true)
@@ -136,6 +144,7 @@ fn send_request(request: &HubRequest) -> Result<bool> {
         HubRequest::Open(id) => send_open(id),
         HubRequest::SleepIdle => send_sleep_idle(),
         HubRequest::OpenManager => send_open_manager(),
+        HubRequest::CloseApps => send_close_apps(),
     }
 }
 
@@ -181,6 +190,7 @@ fn parse_request(magic: usize, bytes: &[u8]) -> Option<HubRequest> {
             .map(|id| HubRequest::Open(id.to_string())),
         MAGIC_SLEEP_IDLE if bytes.is_empty() => Some(HubRequest::SleepIdle),
         MAGIC_OPEN_MANAGER if bytes.is_empty() => Some(HubRequest::OpenManager),
+        MAGIC_CLOSE_APPS if bytes.is_empty() => Some(HubRequest::CloseApps),
         _ => None,
     }
 }
@@ -332,6 +342,10 @@ mod tests {
         assert_eq!(
             parse_request(MAGIC_OPEN_MANAGER, b""),
             Some(HubRequest::OpenManager)
+        );
+        assert_eq!(
+            parse_request(MAGIC_CLOSE_APPS, b""),
+            Some(HubRequest::CloseApps)
         );
         assert_eq!(parse_request(0x1234, b""), None);
     }

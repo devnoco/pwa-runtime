@@ -77,6 +77,7 @@ pwa-runtime sleep                            # free memory used by minimized app
 pwa-runtime sleep-after memo.devnoco.com 300 # sleep 5 minutes after minimizing instead of 30 s (0: never)
 pwa-runtime move-data D:\Apps                # move app data (sign-ins, caches) into D:\Apps\PWA Runtime (--default: back)
 pwa-runtime data-location                    # show where app data is
+pwa-runtime mcp                              # MCP server for AI assistants (see below)
 pwa-runtime uninstall memo.devnoco.com       # remove registration and shortcuts, keep user data
 pwa-runtime uninstall memo.devnoco.com --purge-data   # also delete user data (cannot be undone)
 ```
@@ -107,6 +108,17 @@ pwa-runtime self-update           # check, download and install
 
 App data for `run`: `%LOCALAPPDATA%\pwa-runtime\dev\<app-id>\webview2` (separate from installed apps)
 
+## Use it from an AI assistant (MCP)
+
+`pwa-runtime mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server, so an assistant such as Claude can list your apps, see how much memory and disk they use, open one, put minimized apps to sleep or close them all. Installing an app shows you a Windows dialog first, and nothing it offers uninstalls apps or deletes data.
+
+- Claude Code: `claude mcp add pwa-runtime -- pwa-runtime mcp`
+- Claude Desktop and other clients: add a server that runs `pwa-runtime.exe` with the argument `mcp`, using the full path, for example in `claude_desktop_config.json`:
+  ```json
+  { "mcpServers": { "pwa-runtime": { "command": "C:\\Users\\<you>\\AppData\\Local\\pwa-runtime\\bin\\pwa-runtime.exe", "args": ["mcp"] } } }
+  ```
+
+Tools: `list_apps`, `get_memory`, `get_storage`, `open_app`, `sleep_idle_apps`, `close_all_apps`, `install_app`.
 ## Security
 
 Apps run untrusted web content, so the runtime limits what a page can do: start URLs must be https (plain http only for `localhost`), top-level navigation is limited to http(s), links that open a new window go to your default browser (only popups a page opens with a size, such as sign-in windows, stay with the app), and manifests and icons are fetched over https only. The browser extension can only ask to install a URL; the native host re-downloads the page and its manifest itself and installs only after you confirm in a Windows dialog.

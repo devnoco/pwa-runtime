@@ -2081,6 +2081,7 @@ dependencies = [
  "pwa-runtime-core",
  "pwa-runtime-installer",
  "pwa-runtime-manager",
+ "serde_json",
  "windows",
  "winresource",
 ]

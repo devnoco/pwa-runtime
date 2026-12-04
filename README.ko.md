@@ -75,6 +75,7 @@ pwa-runtime sleep                            # 최소화한 앱의 메모리를 
 pwa-runtime sleep-after memo.devnoco.com 300 # 최소화하고 30초 대신 5분 뒤에 메모리를 비움 (0: 비우지 않음)
 pwa-runtime move-data D:\Apps                # 앱 데이터(로그인, 캐시)를 D:\Apps\PWA Runtime으로 옮김 (--default: 되돌리기)
 pwa-runtime data-location                    # 앱 데이터 위치 보기
+pwa-runtime mcp                              # AI 도우미용 MCP 서버 (아래 참고)
 pwa-runtime uninstall memo.devnoco.com       # 등록/바로가기만 삭제, 사용자 데이터 유지
 pwa-runtime uninstall memo.devnoco.com --purge-data   # 사용자 데이터까지 삭제 (되돌릴 수 없음)
 ```
@@ -105,6 +106,17 @@ pwa-runtime self-update           # 확인 후 받아서 설치
 
 `run`의 앱 데이터: `%LOCALAPPDATA%\pwa-runtime\dev\<app-id>\webview2` (설치한 앱과 따로 둔다)
 
+## AI 도우미에서 쓰기 (MCP)
+
+`pwa-runtime mcp`는 [Model Context Protocol](https://modelcontextprotocol.io/) 서버다. Claude 같은 AI 도우미가 설치한 앱 목록, 메모리와 디스크 사용량을 보고, 앱을 열고, 최소화한 앱을 재우거나 모두 닫을 수 있다. 앱을 설치할 때는 먼저 Windows 확인 창이 뜨고, 앱 삭제나 데이터 삭제 기능은 없다.
+
+- Claude Code: `claude mcp add pwa-runtime -- pwa-runtime mcp`
+- Claude Desktop과 다른 클라이언트: `pwa-runtime.exe`를 전체 경로로, 인자 `mcp`와 함께 실행하는 서버를 추가한다. 예를 들어 `claude_desktop_config.json`에서:
+  ```json
+  { "mcpServers": { "pwa-runtime": { "command": "C:\\Users\\<사용자>\\AppData\\Local\\pwa-runtime\\bin\\pwa-runtime.exe", "args": ["mcp"] } } }
+  ```
+
+도구: `list_apps`, `get_memory`, `get_storage`, `open_app`, `sleep_idle_apps`, `close_all_apps`, `install_app`.
 ## 보안
 
 앱은 신뢰할 수 없는 웹 콘텐츠를 실행하므로 런타임이 페이지가 할 수 있는 일을 제한한다. 시작 URL은 https만(평문 http는 `localhost`만), 최상위 탐색은 http(s)만, 새 창을 여는 링크는 기본 브라우저로(로그인 창처럼 페이지가 크기를 정해 연 팝업만 앱에 남는다), manifest와 아이콘은 https로만 받는다. 브라우저 확장은 URL 설치 요청만 보낼 수 있고, 호스트가 페이지와 manifest를 직접 다시 받아 Windows 확인 창에서 승인을 받은 뒤에만 설치한다.

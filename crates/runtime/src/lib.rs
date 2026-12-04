@@ -829,6 +829,7 @@ fn serve(
                 hub::HubRequest::Open(id) => UserEvent::OpenApp(id),
                 hub::HubRequest::SleepIdle => UserEvent::SleepIdle,
                 hub::HubRequest::OpenManager => UserEvent::OpenPanel,
+                hub::HubRequest::CloseApps => UserEvent::CloseAll { panel: false },
             };
             if let Ok(p) = ipc_proxy.lock() {
                 let _ = p.send_event(event);
