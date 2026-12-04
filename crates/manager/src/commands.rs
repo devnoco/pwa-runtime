@@ -32,6 +32,8 @@ pub trait HubActions {
     fn memory(&self) -> Option<Memory>;
     /// Asks the user for an image file; `None` when they cancel.
     fn pick_image(&self) -> Result<Option<PathBuf>>;
+    /// Closes every open app, as if the user closed each one; the manager stays open.
+    fn close_apps(&self);
     /// Asks the user for a folder; `None` when they cancel.
     fn pick_folder(&self) -> Result<Option<PathBuf>>;
     /// Hands app data over to the move helper (`None`: back to the default place) and closes every
@@ -78,6 +80,10 @@ impl HubActions for pwa_runtime_core::HubControl {
 
     fn pick_folder(&self) -> Result<Option<PathBuf>> {
         crate::file_dialog::pick_folder()
+    }
+
+    fn close_apps(&self) {
+        pwa_runtime_core::HubControl::close_apps(self);
     }
 
     fn start_data_move(&self, target: Option<&Path>) -> Result<()> {
@@ -139,6 +145,11 @@ impl Commands {
             }
             "uninstall" => self.uninstall(&installed_app(request)?, flag(request, "purge")),
             "applyUpdate" => self.apply_update(&installed_app(request)?),
+            "closeApps" => {
+                info!("[manager] closing every app");
+                hub.close_apps();
+                Ok(json!({}))
+            }
             "pickDataFolder" => {
                 let Some(folder) = hub.pick_folder()? else {
                     return Ok(json!({ "cancelled": true }));
@@ -377,6 +388,9 @@ mod tests {
             self.calls.borrow_mut().push("pick".into());
             Ok(None)
         }
+        fn close_apps(&self) {
+            self.calls.borrow_mut().push("close-apps".into());
+        }
         fn pick_folder(&self) -> Result<Option<PathBuf>> {
             self.calls.borrow_mut().push("pick-folder".into());
             Ok(None)
@@ -444,6 +458,16 @@ mod tests {
             true
         );
         assert_eq!(*hub.calls.borrow(), vec!["sleep".to_string()]);
+    }
+
+    #[test]
+    fn close_apps_goes_to_the_hub() {
+        let (mut c, hub) = (Commands::default(), FakeHub::default());
+        assert_eq!(
+            reply(&mut c, &hub, r#"{"id":6,"cmd":"closeApps"}"#)["ok"],
+            true
+        );
+        assert_eq!(*hub.calls.borrow(), vec!["close-apps".to_string()]);
     }
 
     #[test]

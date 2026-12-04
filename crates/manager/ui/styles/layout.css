@@ -7,6 +7,14 @@
   gap: 28px;
 }
 
+/* The title and summary, with "Close all" at the right while apps are open. */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .page-header__title {
   font-size: 24px;
   font-weight: 700;

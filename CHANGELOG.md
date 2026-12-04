@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Added
+
+- "Close all" in the manager closes every open app at once, as if each window were closed; the manager stays open. It shows while any app is open and asks first.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

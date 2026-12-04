@@ -41,7 +41,12 @@ impl HubControl {
 
     /// Closes every app window and the panel; the hub then exits.
     pub fn close_all(&self) {
-        let _ = self.proxy.send_event(UserEvent::CloseAll);
+        let _ = self.proxy.send_event(UserEvent::CloseAll { panel: true });
+    }
+
+    /// Closes every app window, as if the user closed each one; the panel stays open.
+    pub fn close_apps(&self) {
+        let _ = self.proxy.send_event(UserEvent::CloseAll { panel: false });
     }
 
     /// Changes how long an open app waits after minimizing before it hibernates (`None`: never).

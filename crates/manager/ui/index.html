@@ -24,9 +24,12 @@
 </head>
 <body>
 <main class="page">
-  <header>
-    <h1 class="page-header__title" data-i18n="page.title"></h1>
-    <p class="page-header__summary" id="summary"></p>
+  <header class="page-header">
+    <div>
+      <h1 class="page-header__title" data-i18n="page.title"></h1>
+      <p class="page-header__summary" id="summary"></p>
+    </div>
+    <button class="btn btn--small btn--weak" type="button" id="close-all" data-i18n="closeAll.button" hidden></button>
   </header>
   <section class="card" id="app-list" data-i18n-label="list.label"></section>
   <section class="notice" id="damaged-notice" aria-live="polite" hidden></section>

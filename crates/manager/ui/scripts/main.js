@@ -19,11 +19,14 @@ import { sleepAfterForm } from "./components/sleep-after.js";
 import { dataLocationForm, dataMoveConfirm } from "./components/data-location.js";
 import { updateConfirm } from "./components/update-confirm.js";
 import { cleanupOptions } from "./components/cleanup-options.js";
+import { closeAllConfirm } from "./components/close-all.js";
+import { isOpen } from "./app-state.js";
 
 const REFRESH_MS = 2000;
 
 const view = {
   summary: document.getElementById("summary"),
+  closeAll: document.getElementById("close-all"),
   list: document.getElementById("app-list"),
   memory: document.getElementById("memory-notice"),
   damaged: document.getElementById("damaged-notice"),
@@ -150,6 +153,24 @@ function manage(app) {
   );
 }
 
+/** Closes every open app after asking; the manager stays open. */
+function closeAllApps() {
+  const count = latest.apps.filter((app) => isOpen(app.state)).length;
+  const sheet = openSheet(t("closeAll.button"));
+  sheet.show(
+    closeAllConfirm(count, {
+      onCancel: sheet.close,
+      onConfirm: (button) =>
+        withBusy(button, async () => {
+          const reply = await request("closeApps");
+          sheet.close();
+          toast(reply.ok ? t("toast.appsClosed") : errorText(reply));
+          refresh();
+        }),
+    }),
+  );
+}
+
 function releaseMemory(button) {
   return withBusy(button, async () => {
     const reply = await request("sleepIdle");
@@ -221,6 +242,7 @@ function cleanUp() {
 function render(overview) {
   latest = overview;
   renderSummary(view.summary, overview.apps, overview.memory);
+  view.closeAll.hidden = !overview.apps.some((app) => isOpen(app.state));
   if (overview.apps.length) renderAppList(view.list, overview, { onOpen: openApp, onSelect: manage });
   else renderEmptyState(view.list);
   renderDamagedNotice(view.damaged, overview.damaged);
@@ -264,4 +286,5 @@ document.addEventListener("visibilitychange", () => {
 });
 
 applyStaticText();
+view.closeAll.addEventListener("click", closeAllApps);
 startPolling();
