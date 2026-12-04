@@ -98,6 +98,31 @@ pub fn uninstall_left_behind(paths: &str) -> String {
     )
 }
 
+pub fn double_click_intro() -> &'static str {
+    pick(
+        "PWA Runtime을 이 PC의 내 계정에 설치해요. 관리자 권한은 필요 없어요.",
+        "This installs PWA Runtime for your account on this PC. No admin rights needed.",
+    )
+}
+
+pub fn double_click_question() -> &'static str {
+    pick("설치할까요?", "Install it?")
+}
+
+pub fn double_click_next() -> &'static str {
+    pick(
+        "이제 브라우저에서 PWA Runtime 확장의 버튼을 눌러 사이트를 앱으로 설치하세요. 설치한 앱은 시작 메뉴에서 열어요.",
+        "Now click the PWA Runtime extension's button in your browser to install a site as an app. Installed apps open from the Start menu.",
+    )
+}
+
+pub fn press_enter_to_close() -> &'static str {
+    pick(
+        "Enter를 누르면 이 창이 닫혀요.",
+        "Press Enter to close this window.",
+    )
+}
+
 pub fn setup_done() -> &'static str {
     pick("PWA Runtime을 설치했어요", "PWA Runtime installed")
 }

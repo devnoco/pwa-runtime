@@ -47,10 +47,11 @@ try {
 
 Requirements: Windows 10/11 (x64) and the WebView2 Runtime (included in Windows 11)
 
-1. Open PowerShell or cmd in this folder and run the command below. No admin rights are needed.
+1. Double-click pwa-runtime.exe and answer the question, or open PowerShell or cmd in this folder and run the command below. No admin rights are needed.
    ``````
    .\pwa-runtime.exe setup
    ``````
+   - If a blue "Windows protected your PC" window appears, choose "More info" and then "Run anyway". The program isn't code-signed yet, so Windows doesn't recognize it.
    - Places the executables in %LOCALAPPDATA%\pwa-runtime\bin and adds that folder to PATH.
    - Registers the browser extension host and adds PWA Runtime to "Settings > Apps > Installed apps".
 2. (Optional) Browser extension: add PWA Runtime Installer from the Chrome Web Store (https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik) or Microsoft Edge Add-ons (https://microsoftedge.microsoft.com/addons/detail/oonmdmokehjlfmgcgiaillllhknpmhee). To use the copy in this zip instead, open edge://extensions or chrome://extensions, turn on Developer mode, choose "Load unpacked" and select the extension folder.
@@ -70,10 +71,11 @@ Uninstall: "Settings > Apps > Installed apps > PWA Runtime > Uninstall", or ``pw
 
 요구 사항: Windows 10/11 (x64), WebView2 런타임(Windows 11 기본 포함)
 
-1. 이 폴더에서 PowerShell 또는 cmd를 열고 실행합니다. 관리자 권한은 필요 없습니다.
+1. pwa-runtime.exe를 더블클릭하고 질문에 답하거나, 이 폴더에서 PowerShell 또는 cmd를 열고 아래 명령을 실행합니다. 관리자 권한은 필요 없습니다.
    ``````
    .\pwa-runtime.exe setup
    ``````
+   - 파란색 "Windows의 PC 보호" 창이 뜨면 "추가 정보"를 누르고 "실행"을 누릅니다. 아직 코드 서명을 하지 않아서 Windows가 이 프로그램을 알아보지 못해 뜨는 창입니다.
    - 실행 파일을 %LOCALAPPDATA%\pwa-runtime\bin에 배치하고 PATH에 추가합니다.
    - 브라우저 확장용 호스트를 등록하고, "설정 > 앱 > 설치된 앱"에 PWA Runtime을 등록합니다.
 2. (선택) 브라우저 확장: Chrome 웹 스토어(https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik)나 Microsoft Edge 추가 기능(https://microsoftedge.microsoft.com/addons/detail/oonmdmokehjlfmgcgiaillllhknpmhee)에서 PWA Runtime 설치 도우미를 추가합니다. 이 zip에 든 확장을 쓰려면 edge://extensions 또는 chrome://extensions에서 개발자 모드를 켜고, "압축 풀린 확장 로드"로 extension 폴더를 선택합니다.

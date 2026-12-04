@@ -15,6 +15,7 @@ log = "0.4.35"
 pwa-runtime-core = { version = "0.4.0", path = "../runtime" }
 pwa-runtime-installer = { version = "0.4.0", path = "../installer" }
 pwa-runtime-manager = { version = "0.4.0", path = "../manager" }
+windows = { version = "0.62", features = ["Win32_System_Console"] }
 
 [build-dependencies]
 winresource = "0.1.34"

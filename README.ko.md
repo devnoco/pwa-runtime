@@ -18,10 +18,11 @@
 ## 시작하기
 
 1. [최신 릴리스](https://github.com/devnoco/pwa-runtime/releases/latest)에서 `pwa-runtime-<버전>-win-x64.zip`을 받아 압축을 푼다.
-2. 그 폴더에서 PowerShell을 열고 실행한다.
+2. `pwa-runtime.exe`를 더블클릭하고 질문에 답하거나, 그 폴더에서 PowerShell을 열고 실행한다.
    ```powershell
    .\pwa-runtime.exe setup        # 사용자 단위 설치, 관리자 권한 불필요
    ```
+   더블클릭했을 때 파란색 "Windows의 PC 보호" 창이 뜨면 "추가 정보"를 누르고 "실행"을 누른다. 아직 코드 서명을 하지 않아서 Windows가 이 프로그램을 알아보지 못해 뜨는 창이다.
 3. 앱을 설치한다. [Chrome 웹 스토어](https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik)나 [Microsoft Edge 추가 기능](https://microsoftedge.microsoft.com/addons/detail/oonmdmokehjlfmgcgiaillllhknpmhee)에서 브라우저 버튼을 추가하고 사이트에서 "앱으로 설치"를 누르거나, 새 터미널에서 실행한다.
    ```powershell
    pwa-runtime install --url https://memo.devnoco.com/

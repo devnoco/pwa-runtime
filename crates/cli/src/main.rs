@@ -177,8 +177,63 @@ enum Command {
 }
 
 fn main() -> Result<()> {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
-    match Cli::parse().command {
+    let double_clicked = std::env::args_os().len() == 1 && started_by_double_click();
+    // Progress logs are for terminals; a double-click shows only the messages meant for people.
+    let level = if double_clicked { "warn" } else { "info" };
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or(level)).init();
+    if double_clicked {
+        return double_click_setup();
+    }
+    run(Cli::parse().command)
+}
+
+/// Whether this console belongs to this process alone, which is the case when Explorer started it
+/// (a double-click) rather than a terminal the user typed in.
+fn started_by_double_click() -> bool {
+    let mut ids = [0u32; 2];
+    // SAFETY: the buffer outlives the call, which writes at most its length.
+    unsafe { windows::Win32::System::Console::GetConsoleProcessList(&mut ids) == 1 }
+}
+
+/// A double-click on pwa-runtime.exe: instead of printing usage into a window that closes at once,
+/// offer to install, show the result and wait for Enter.
+fn double_click_setup() -> Result<()> {
+    println!("{}", text::double_click_intro());
+    let result = (|| -> Result<()> {
+        print!("{} [Y/n] ", text::double_click_question());
+        std::io::stdout().flush()?;
+        let mut line = String::new();
+        std::io::stdin().lock().read_line(&mut line)?;
+        if matches!(line.trim().to_ascii_lowercase().as_str(), "n" | "no") {
+            println!("{}", text::cancelled());
+            return Ok(());
+        }
+        run(Command::Setup {
+            uninstall: false,
+            purge_apps: false,
+            no_path: false,
+            extension_ids: Vec::new(),
+            yes: true,
+        })?;
+        println!();
+        println!("{}", text::double_click_next());
+        Ok(())
+    })();
+    if let Err(e) = &result {
+        eprintln!("{e:#}");
+    }
+    println!();
+    print!("{}", text::press_enter_to_close());
+    std::io::stdout().flush()?;
+    let _ = std::io::stdin().lock().read_line(&mut String::new());
+    if result.is_err() {
+        std::process::exit(1);
+    }
+    Ok(())
+}
+
+fn run(command: Command) -> Result<()> {
+    match command {
         Command::Doctor => doctor(),
         Command::RegisterHost { extension_id } => {
             let bin = installer::deploy_binaries()?;

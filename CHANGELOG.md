@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Changed
+
+- Double-clicking `pwa-runtime.exe` in the extracted release asks whether to install and does, then waits for Enter, instead of printing usage into a window that closed at once. In a terminal it still shows usage. The install guides say what to do when Windows SmartScreen shows "Windows protected your PC" for the program, which isn't code-signed yet.
+
 ## [0.4.1] - 2026-12-04
 
 ### Added

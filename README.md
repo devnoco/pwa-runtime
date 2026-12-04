@@ -18,10 +18,11 @@ Measured on one laptop with the same sites in each, from empty profiles. Method,
 ## Get started
 
 1. Download `pwa-runtime-<version>-win-x64.zip` from the [latest release](https://github.com/devnoco/pwa-runtime/releases/latest) and extract it.
-2. Open PowerShell in that folder and run:
+2. Double-click `pwa-runtime.exe` and answer the question, or open PowerShell in that folder and run:
    ```powershell
    .\pwa-runtime.exe setup        # per-user, no admin rights needed
    ```
+   If a blue "Windows protected your PC" window appears on the double-click, choose "More info" and then "Run anyway". The program isn't code-signed yet, so Windows doesn't recognize it.
 3. Install an app: add the browser button from the [Chrome Web Store](https://chromewebstore.google.com/detail/pcmfiffemkedkkpblcnkdcbcohlopaik) or [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/oonmdmokehjlfmgcgiaillllhknpmhee) and choose "Install as app" on the site, or run in a new terminal:
    ```powershell
    pwa-runtime install --url https://memo.devnoco.com/
