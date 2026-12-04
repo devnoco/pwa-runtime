@@ -6,7 +6,7 @@
 
 Install any website or Progressive Web App (PWA) as an app of its own: a Start menu entry, its own window and its own sign-ins, apart from your browser. Minimize it, and half a minute later it goes to sleep and Windows gets its memory back. Open it again and it loads the page you were on.
 
-![The PWA Runtime manager: installed apps, which are running or sleeping, and the storage they use](extension/store/screenshots/3-manager-en.png)
+![The PWA Runtime manager: installed apps, which are running or sleeping, and the memory each open app uses](extension/store/screenshots/3-manager-en.png)
 
 | Seven web apps (YouTube, Google Maps, Excalidraw and more) | PWA Runtime | Chrome | Edge |
 |---|---:|---:|---:|
