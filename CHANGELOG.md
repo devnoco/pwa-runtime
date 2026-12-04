@@ -10,6 +10,8 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.4.1] - 2026-12-04
+
 ### Added
 
 - "Close all" in the manager closes every open app at once, as if each window were closed; the manager stays open. It shows while any app is open and asks first.
@@ -135,7 +137,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/devnoco/pwa-runtime/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/devnoco/pwa-runtime/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/devnoco/pwa-runtime/compare/v0.2.5...v0.3.0
 [0.2.5]: https://github.com/devnoco/pwa-runtime/compare/v0.2.4...v0.2.5
