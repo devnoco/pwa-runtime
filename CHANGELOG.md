@@ -10,6 +10,8 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.4.0] - 2026-12-04
+
 ### Added
 
 - App data (sign-ins, caches and site storage, nearly all the space PWA Runtime takes) can move to another drive: choose "Change" next to "App data" in the manager's storage card, or run `pwa-runtime move-data <folder>`, which moves it into a "PWA Runtime" folder there, `pwa-runtime move-data --default` brings it back, and `pwa-runtime data-location` shows where it is. A move is all or nothing and is finished or undone if it is cut short. If the drive is missing when an app opens, PWA Runtime says so instead of starting with empty apps.
@@ -129,7 +131,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/devnoco/pwa-runtime/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/devnoco/pwa-runtime/compare/v0.2.5...v0.3.0
 [0.2.5]: https://github.com/devnoco/pwa-runtime/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/devnoco/pwa-runtime/compare/v0.2.3...v0.2.4
