@@ -129,3 +129,25 @@
 .text-field:focus {
   border-color: var(--accent);
 }
+
+.data-path {
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--surface-strong);
+  border-radius: 12px;
+  word-break: break-all;
+}
+
+/* A quiet secondary choice under the sheet's content. */
+.sheet__link {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--mute);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sheet__link:hover:not(:disabled) {
+  color: var(--ink-sub);
+}

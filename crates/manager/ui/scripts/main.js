@@ -16,6 +16,7 @@ import { appActions } from "./components/app-actions.js";
 import { deleteConfirm } from "./components/delete-confirm.js";
 import { renameForm } from "./components/rename-form.js";
 import { sleepAfterForm } from "./components/sleep-after.js";
+import { dataLocationForm, dataMoveConfirm } from "./components/data-location.js";
 import { updateConfirm } from "./components/update-confirm.js";
 import { cleanupOptions } from "./components/cleanup-options.js";
 
@@ -165,6 +166,39 @@ function updateRuntime(button) {
   });
 }
 
+/** Moves app data to another folder: pick it, see what happens, then hand over to the helper. */
+function moveData() {
+  const sheet = openSheet(t("dataMove.title"));
+  const confirm = (plan) =>
+    sheet.show(
+      dataMoveConfirm(plan, {
+        onBack: show,
+        onConfirm: (button) =>
+          withBusy(button, async () => {
+            const reply = await request("moveData", { folder: plan.folder });
+            // On success every window closes now; the helper reopens the manager when the move is done.
+            if (!reply.ok) toast(errorText(reply));
+          }),
+      }),
+    );
+  const preview = (cmd) => (button) =>
+    withBusy(button, async () => {
+      const reply = await request(cmd);
+      if (reply.cancelled) return;
+      if (!reply.ok) return toast(errorText(reply));
+      confirm(reply);
+    });
+  const show = () =>
+    sheet.show(
+      dataLocationForm(latest.dataLocation, {
+        onPick: preview("pickDataFolder"),
+        onDefault: preview("checkDataDefault"),
+        onCancel: sheet.close,
+      }),
+    );
+  show();
+}
+
 function cleanUp() {
   const sheet = openSheet(t("cleanup.title"));
   sheet.show(
@@ -192,7 +226,7 @@ function render(overview) {
   renderDamagedNotice(view.damaged, overview.damaged);
   renderMemoryNotice(view.memory, overview.apps, { onRelease: releaseMemory });
   renderRuntimeNotice(view.runtime, overview.runtime, { onUpdate: updateRuntime });
-  renderStorage(view.storage, overview, { onCleanup: cleanUp });
+  renderStorage(view.storage, overview, { onCleanup: cleanUp, onMoveData: moveData });
 }
 
 // While sizes are being measured, ask more often so apps show up as soon as each one is measured.

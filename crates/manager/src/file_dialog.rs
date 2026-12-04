@@ -52,3 +52,44 @@ pub fn pick_image() -> Result<Option<PathBuf>> {
         Ok(Some(PathBuf::from(path?)))
     }
 }
+
+/// Asks the user for a folder to keep app data in. `None` when they cancel.
+pub fn pick_folder() -> Result<Option<PathBuf>> {
+    use windows::Win32::Foundation::ERROR_CANCELLED;
+    use windows::Win32::System::Com::{
+        CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
+        CoTaskMemFree,
+    };
+    use windows::Win32::UI::Shell::{
+        FOS_FORCEFILESYSTEM, FOS_PATHMUSTEXIST, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog,
+        SIGDN_FILESYSPATH,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    use windows::core::{HRESULT, HSTRING};
+
+    let title = HSTRING::from(pick(
+        "앱 데이터를 둘 폴더 고르기",
+        "Choose a folder for app data",
+    ));
+    // SAFETY: as in `pick_image`; no filter strings here.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let dialog: IFileOpenDialog =
+            CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
+        dialog.SetTitle(&title)?;
+        dialog.SetOptions(
+            dialog.GetOptions()? | FOS_PICKFOLDERS | FOS_PATHMUSTEXIST | FOS_FORCEFILESYSTEM,
+        )?;
+        let owner = GetForegroundWindow();
+        if let Err(e) = dialog.Show(Some(owner)) {
+            if e.code() == HRESULT::from_win32(ERROR_CANCELLED.0) {
+                return Ok(None);
+            }
+            return Err(e.into());
+        }
+        let raw = dialog.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
+        let path = raw.to_string();
+        CoTaskMemFree(Some(raw.0.cast()));
+        Ok(Some(PathBuf::from(path?)))
+    }
+}

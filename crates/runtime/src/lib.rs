@@ -114,6 +114,8 @@ pub(crate) enum UserEvent {
     SetHibernateAfter(String, Option<Duration>),
     /// Find out which engine processes serve which app (for the manager's memory figures).
     SurveyProcesses,
+    /// Close every app window and the panel, so the hub exits and lets go of the engine folder.
+    CloseAll,
     /// Open a panel (the manager).
     OpenPanel,
     /// IPC message from a panel page.
@@ -912,6 +914,17 @@ fn serve(
                 }
             }
             Event::UserEvent(UserEvent::SurveyProcesses) => host.survey_processes(),
+            Event::UserEvent(UserEvent::CloseAll) => {
+                info!("closing every window");
+                for app in apps.values_mut() {
+                    // The same as the user closing it: pages get pagehide/unload, then the WebView goes.
+                    app.save_placement();
+                    app.window.set_visible(false);
+                    let ctx = context_for(contexts, &app.config.data_dir);
+                    app.begin_unload(ctx, proxy, UnloadReason::Close);
+                }
+                host.panel = None;
+            }
             Event::UserEvent(UserEvent::SetHibernateAfter(id, after)) => {
                 if let Some(app) = apps.values_mut().find(|a| a.config.app_id == id) {
                     info!("[{id}] hibernate after: {after:?}");

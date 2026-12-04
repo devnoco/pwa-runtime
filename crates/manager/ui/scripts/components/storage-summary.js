@@ -52,6 +52,22 @@ function colored(tag, className, { color, gray }) {
   return node;
 }
 
+/** Where app data is kept, with a way to move it to another drive. */
+function locationRow(location, onMoveData) {
+  if (!location) return null;
+  return h(
+    "div",
+    { class: "storage__cleanup storage__location" },
+    h(
+      "span",
+      { class: "storage__label" },
+      t("storage.location"),
+      h("span", { class: "storage__path", title: location.path }, location.path),
+    ),
+    h("button", { class: "btn btn--small btn--weak", type: "button", onclick: onMoveData }, t("storage.locationChange")),
+  );
+}
+
 function cleanupRow({ cacheBytes }, onCleanup) {
   const bytes = cacheBytes;
   if (!bytes) return null;
@@ -96,8 +112,8 @@ function totalLine(totalNode, measuring) {
 
 export function renderStorage(
   container,
-  { apps, iconColors = {}, cleanable, sizesReady, measuredApps = [] },
-  { onCleanup },
+  { apps, iconColors = {}, cleanable, sizesReady, measuredApps = [], dataLocation },
+  { onCleanup, onMoveData },
 ) {
   // Sizes are measured in the background, app by app. Measured apps show up as they come; until the
   // first one, an empty bar waits for them.
@@ -156,6 +172,7 @@ export function renderStorage(
     h("div", { class: "storage__bar", role: "img", "aria-label": t("storage.totalLabel", { size: formatBytes(total) }) }, ...segments),
     h("ul", { class: "storage__rows" }, ...rows),
     measuring ? null : cleanupRow(cleanable, onCleanup),
+    measuring ? null : locationRow(dataLocation, onMoveData),
   );
   // Lay out the starting widths first, so the change to the new ones is animated.
   void container.offsetWidth;

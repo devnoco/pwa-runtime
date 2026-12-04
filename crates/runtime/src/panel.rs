@@ -39,6 +39,11 @@ impl HubControl {
         let _ = self.proxy.send_event(UserEvent::SleepIdle);
     }
 
+    /// Closes every app window and the panel; the hub then exits.
+    pub fn close_all(&self) {
+        let _ = self.proxy.send_event(UserEvent::CloseAll);
+    }
+
     /// Changes how long an open app waits after minimizing before it hibernates (`None`: never).
     pub fn set_hibernate_after(&self, app_id: &str, after: Option<std::time::Duration>) {
         let _ = self

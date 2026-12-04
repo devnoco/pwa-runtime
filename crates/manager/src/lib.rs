@@ -3,6 +3,7 @@
 
 mod assets;
 mod commands;
+pub mod data_move_helper;
 mod disk_cache;
 mod file_dialog;
 mod runtime_updater;

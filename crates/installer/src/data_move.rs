@@ -71,7 +71,7 @@ fn staging_path(to: &Path) -> PathBuf {
 
 /// Whether a hub is running on this data: one hub runs per Windows session, and the hub that owns this
 /// data root writes its process ID to the root's `hub-state.json` when it starts.
-pub(crate) fn engine_in_use() -> bool {
+pub fn engine_in_use() -> bool {
     if !pwa_runtime_core::hub::is_running() {
         return false;
     }
@@ -102,12 +102,18 @@ fn process_alive(pid: u32) -> bool {
 }
 
 /// Checks moving app data into a `PWA Runtime` folder inside `parent`, or back to the default place when
-/// `parent` is `None`.
+/// `parent` is `None`, with the engine stopped: the plan to run.
 pub fn plan(parent: Option<&Path>) -> Result<Plan> {
     if engine_in_use() {
         return Err(UserError::EngineRunning.into());
     }
     recover()?;
+    check(parent)
+}
+
+/// Everything [`plan`] checks except that the engine is stopped, so the manager (which runs on the
+/// engine) can show what a move would do, or why it can't, before it hands over.
+pub fn check(parent: Option<&Path>) -> Result<Plan> {
     let from = registry::configured_engine_dir()?;
     if registry::load_settings()?.engine_dir.is_some() && !from.is_dir() {
         return Err(UserError::DataFolderMissing(from.display().to_string()).into());

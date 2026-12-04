@@ -12,7 +12,7 @@ Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTI
 
 ### Added
 
-- App data (sign-ins, caches and site storage, nearly all the space PWA Runtime takes) can move to another drive: `pwa-runtime move-data <folder>` moves it into a "PWA Runtime" folder there, `pwa-runtime move-data --default` brings it back, and `pwa-runtime data-location` shows where it is. A move is all or nothing and is finished or undone if it is cut short. If the drive is missing when an app opens, PWA Runtime says so instead of starting with empty apps.
+- App data (sign-ins, caches and site storage, nearly all the space PWA Runtime takes) can move to another drive: choose "Change" next to "App data" in the manager's storage card, or run `pwa-runtime move-data <folder>`, which moves it into a "PWA Runtime" folder there, `pwa-runtime move-data --default` brings it back, and `pwa-runtime data-location` shows where it is. A move is all or nothing and is finished or undone if it is cut short. If the drive is missing when an app opens, PWA Runtime says so instead of starting with empty apps.
 
 ## [0.3.0] - 2026-12-04
 

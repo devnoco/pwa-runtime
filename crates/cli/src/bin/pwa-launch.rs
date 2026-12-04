@@ -1,6 +1,7 @@
 //! GUI launcher used by shortcuts. Opens an installed app without a console window.
 //! If a hub (the shared engine process) is running, it forwards "open app" and exits; otherwise this process becomes the hub.
-//! Usage: `pwa-launch.exe <app-id>` or `pwa-launch.exe --manager`
+//! Usage: `pwa-launch.exe <app-id>`, `pwa-launch.exe --manager`, or `pwa-launch.exe --move-data <folder> | --default`
+//! (started by the manager to move app data once the hub has exited)
 //! Log: %LOCALAPPDATA%\pwa-runtime\logs\hub.log (rotated to hub.log.old above 1 MiB)
 #![windows_subsystem = "windows"]
 
@@ -20,6 +21,17 @@ fn main() {
 }
 
 fn real_main() -> Result<()> {
+    // Started by the hub to move app data once the hub has exited (see data_move_helper).
+    if std::env::args().nth(1).as_deref() == Some("--move-data") {
+        init_file_log();
+        let target = match std::env::args().nth(2) {
+            Some(arg) if arg == "--default" => None,
+            Some(folder) => Some(std::path::PathBuf::from(folder)),
+            None => anyhow::bail!("usage: pwa-launch --move-data <folder> | --default"),
+        };
+        log::info!("data move helper (pid {})", std::process::id());
+        return pwa_runtime_manager::data_move_helper::run(target);
+    }
     if std::env::args().nth(1).as_deref() == Some("--manager") {
         init_file_log();
         log::info!("manager launch (pid {})", std::process::id());

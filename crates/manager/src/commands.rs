@@ -1,12 +1,14 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use log::info;
 use pwa_runtime_installer::custom_icon::{self, IconChoice};
 use pwa_runtime_installer::custom_name::{self, NameChoice};
 use pwa_runtime_installer::user_error::UserError;
-use pwa_runtime_installer::{self as installer, cleanup, registry, self_update, status, update};
+use pwa_runtime_installer::{
+    self as installer, cleanup, data_move, registry, self_update, status, update,
+};
 use serde_json::{Map, Value, json};
 
 use crate::disk_cache::DiskCache;
@@ -30,6 +32,11 @@ pub trait HubActions {
     fn memory(&self) -> Option<Memory>;
     /// Asks the user for an image file; `None` when they cancel.
     fn pick_image(&self) -> Result<Option<PathBuf>>;
+    /// Asks the user for a folder; `None` when they cancel.
+    fn pick_folder(&self) -> Result<Option<PathBuf>>;
+    /// Hands app data over to the move helper (`None`: back to the default place) and closes every
+    /// window, so the hub exits and lets go of the data.
+    fn start_data_move(&self, target: Option<&Path>) -> Result<()>;
 }
 
 impl HubActions for pwa_runtime_core::HubControl {
@@ -67,6 +74,20 @@ impl HubActions for pwa_runtime_core::HubControl {
 
     fn pick_image(&self) -> Result<Option<PathBuf>> {
         crate::file_dialog::pick_image()
+    }
+
+    fn pick_folder(&self) -> Result<Option<PathBuf>> {
+        crate::file_dialog::pick_folder()
+    }
+
+    fn start_data_move(&self, target: Option<&Path>) -> Result<()> {
+        let launcher = registry::bin_dir()?.join(installer::LAUNCHER_EXE);
+        std::process::Command::new(&launcher)
+            .args(crate::data_move_helper::launch_arguments(target))
+            .spawn()
+            .with_context(|| format!("cannot start {}", launcher.display()))?;
+        self.close_all();
+        Ok(())
     }
 }
 
@@ -118,6 +139,24 @@ impl Commands {
             }
             "uninstall" => self.uninstall(&installed_app(request)?, flag(request, "purge")),
             "applyUpdate" => self.apply_update(&installed_app(request)?),
+            "pickDataFolder" => {
+                let Some(folder) = hub.pick_folder()? else {
+                    return Ok(json!({ "cancelled": true }));
+                };
+                data_move_preview(Some(&folder))
+            }
+            "checkDataDefault" => data_move_preview(None),
+            "moveData" => {
+                let folder = request
+                    .get("folder")
+                    .and_then(Value::as_str)
+                    .map(PathBuf::from);
+                // Checked again here: the hub closes everything right after.
+                data_move::check(folder.as_deref())?;
+                info!("[manager] moving app data");
+                hub.start_data_move(folder.as_deref())?;
+                Ok(json!({}))
+            }
             "pickIcon" => {
                 let id = installed_app(request)?;
                 let Some(path) = hub.pick_image()? else {
@@ -215,6 +254,10 @@ impl Commands {
         data["nextIcons"] = Value::Object(next_icons);
         data["runtime"] = self.runtime.status();
         data["cleanable"] = serde_json::to_value(usage.cleanable)?;
+        data["dataLocation"] = json!({
+            "path": registry::configured_engine_dir()?,
+            "moved": registry::load_settings()?.engine_dir.is_some(),
+        });
         data["sizesReady"] = json!(sizes_ready);
         // Memory of open apps; null until the hub has answered once.
         data["memory"] = serde_json::to_value(hub.memory())?;
@@ -266,6 +309,17 @@ fn rename(id: &str, choice: NameChoice) -> Result<Value> {
     let name = custom_name::set(id, choice)?;
     info!("[manager] renamed {id}");
     Ok(json!({ "name": name }))
+}
+
+/// What moving app data to `folder` (`None`: the default place) would do, or why it can't.
+fn data_move_preview(folder: Option<&Path>) -> Result<Value> {
+    let plan = data_move::check(folder)?;
+    Ok(json!({
+        "folder": folder,
+        "to": plan.to,
+        "bytes": plan.bytes,
+        "sameVolume": plan.same_volume,
+    }))
 }
 
 fn installed_app(request: &Value) -> Result<String> {
@@ -322,6 +376,16 @@ mod tests {
         fn pick_image(&self) -> Result<Option<PathBuf>> {
             self.calls.borrow_mut().push("pick".into());
             Ok(None)
+        }
+        fn pick_folder(&self) -> Result<Option<PathBuf>> {
+            self.calls.borrow_mut().push("pick-folder".into());
+            Ok(None)
+        }
+        fn start_data_move(&self, target: Option<&Path>) -> Result<()> {
+            self.calls
+                .borrow_mut()
+                .push(format!("move-data {target:?}"));
+            Ok(())
         }
     }
 
