@@ -30,6 +30,8 @@ PWA Runtime Installer adds a button to your toolbar. On any https site, click it
 
 The apps run in PWA Runtime, a small open-source program for Windows that uses the WebView2 engine already built into Windows. Minimized apps release their memory and wake up again when you open them.
 
+Its manager shows the memory and storage each app uses, closes all apps at once, clears caches, and can move app data to another drive when space runs low.
+
 Requires PWA Runtime on the same PC. If it isn't installed, the extension tells you how:
 https://github.com/devnoco/pwa-runtime/releases/latest
 
