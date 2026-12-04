@@ -6,7 +6,7 @@
 
 웹사이트나 PWA를 브라우저와 따로 떨어진 앱으로 설치한다. 시작 메뉴에서 열고, 창도 로그인도 앱마다 따로다. 창을 최소화하면 30초 뒤 앱이 잠들고 메모리를 Windows에 돌려준다. 다시 열면 보던 페이지를 다시 불러온다.
 
-![PWA Runtime 관리 창: 설치한 앱, 실행 중이거나 쉬는 상태, 열린 앱별 메모리](extension/store/screenshots/3-manager-ko.png)
+![PWA Runtime 관리 창: 앱을 최소화하면 쉬는 중이 되고, PWA Runtime이 쓰는 메모리가 747 MB에서 380 MB로 줄어든다](docs/images/manager-sleep-ko.gif)
 
 | 웹 앱 일곱 개 (YouTube, Google 지도, Excalidraw 등) | PWA Runtime | Chrome | Edge |
 |---|---:|---:|---:|
