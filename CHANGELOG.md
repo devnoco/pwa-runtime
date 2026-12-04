@@ -10,6 +10,8 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.5.5] - 2026-12-05
+
 ### Changed
 
 - The browser extension's "PWA Runtime isn't installed" message says to double-click pwa-runtime.exe instead of running `pwa-runtime setup`.
@@ -191,7 +193,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.5.4...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.5.5...HEAD
+[0.5.5]: https://github.com/devnoco/pwa-runtime/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/devnoco/pwa-runtime/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/devnoco/pwa-runtime/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/devnoco/pwa-runtime/compare/v0.5.1...v0.5.2
