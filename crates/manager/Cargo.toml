@@ -1,6 +1,6 @@
 [package]
 name = "pwa-runtime-manager"
-version = "0.5.1"
+version = "0.5.2"
 description = "App manager window for pwa-runtime"
 edition.workspace = true
 license.workspace = true

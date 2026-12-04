@@ -10,6 +10,8 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.5.2] - 2026-12-05
+
 ### Added
 
 - Two more MCP tools for apps you allow AI to read: `screenshot_app` returns a PNG of the app's window, and `read_console` returns its recent console messages and uncaught errors (up to 200 since the page loaded; errors are kept when logs pile up). Handy when developing a site in its own app profile.
@@ -167,7 +169,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/devnoco/pwa-runtime/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/devnoco/pwa-runtime/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/devnoco/pwa-runtime/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/devnoco/pwa-runtime/compare/v0.4.1...v0.4.2
