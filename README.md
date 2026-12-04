@@ -122,7 +122,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute, and [CHANGELOG.md]
 
 ## Releasing (maintainers)
 
-1. Bump `version` in `crates/*/Cargo.toml`.
+1. Bump `version` in `crates/*/Cargo.toml`. On a minor or major bump, also bump the `version` of the `pwa-runtime-*` dependencies between the crates, or Cargo won't resolve them.
 2. Bump `version` in `extension/manifest.json` to the same version; packaging stops if they differ.
 3. Run `./scripts/package.ps1`. It writes the zip and its signature (`.zip.sig`) to `dist\`, with the license files and `THIRD_PARTY_LICENSES.txt` inside the zip, and checks the signature against the public key installed runtimes trust. The signing key lives outside the repository at `%USERPROFILE%\.pwa-runtime-release\signing.key`; keep a separate backup. If the key is lost, installed runtimes cannot accept new releases.
 4. Create a GitHub release tagged `v<version>` and upload `pwa-runtime-<version>-win-x64.zip` and its `.zip.sig`.

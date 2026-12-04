@@ -10,14 +10,16 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
-### Fixed
-
-- PWA Runtime runs on a Windows without the Visual C++ Redistributable. Its programs needed VCRUNTIME140.dll and stopped at a "DLL not found" message where it was missing; the C runtime is now built into them.
+## [0.3.0] - 2026-12-04
 
 ### Added
 
 - The manager shows how much memory each open app uses, next to its address and in its menu, and the total PWA Runtime uses at the top. The engine processes the apps share are counted in the total.
 - Each app can wait longer before it sleeps, or never sleep: choose 30 seconds, 1, 5 or 15 minutes, an hour or never in the manager ("Sleep after"), or run `pwa-runtime sleep-after <id> <seconds>`. An open app uses the new delay right away when it is changed in the manager.
+
+### Fixed
+
+- PWA Runtime runs on a Windows without the Visual C++ Redistributable. Its programs needed VCRUNTIME140.dll and stopped at a "DLL not found" message where it was missing; the C runtime is now built into them.
 
 ## [0.2.5] - 2026-12-03
 
@@ -123,7 +125,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.2.5...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/devnoco/pwa-runtime/compare/v0.2.5...v0.3.0
 [0.2.5]: https://github.com/devnoco/pwa-runtime/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/devnoco/pwa-runtime/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/devnoco/pwa-runtime/compare/v0.2.2...v0.2.3
