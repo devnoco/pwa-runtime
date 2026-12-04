@@ -1,6 +1,6 @@
 [package]
 name = "pwa-runtime"
-version = "0.4.1"
+version = "0.4.2"
 description = "Run PWAs as standalone Windows apps on WebView2 (CLI, launcher, browser bridge)"
 edition.workspace = true
 license.workspace = true

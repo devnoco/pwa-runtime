@@ -10,6 +10,8 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.4.2] - 2026-12-04
+
 ### Changed
 
 - Double-clicking `pwa-runtime.exe` in the extracted release asks whether to install and does, then waits for Enter, instead of printing usage into a window that closed at once. In a terminal it still shows usage. The install guides say what to do when Windows SmartScreen shows "Windows protected your PC" for the program, which isn't code-signed yet.
@@ -141,7 +143,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/devnoco/pwa-runtime/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/devnoco/pwa-runtime/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/devnoco/pwa-runtime/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/devnoco/pwa-runtime/compare/v0.2.5...v0.3.0
