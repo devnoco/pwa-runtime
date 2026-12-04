@@ -27,6 +27,8 @@ pub trait HubActions {
     fn sleep_idle(&self);
     /// Tells the hub an app's new hibernate delay (0: never), so an open window uses it at once.
     fn set_hibernate_after(&self, app_id: &str, secs: u64);
+    /// Lets AI assistants read an open app's page, or stops them, right away.
+    fn set_ai_read(&self, app_id: &str, allow: bool);
     /// Memory each open app's own processes use, and what the shared engine and the hub use, in bytes.
     /// `None` until the hub has answered once; each call also asks it for a fresh answer.
     fn memory(&self) -> Option<Memory>;
@@ -53,6 +55,10 @@ impl HubActions for pwa_runtime_core::HubControl {
     fn set_hibernate_after(&self, app_id: &str, secs: u64) {
         let after = (secs > 0).then(|| std::time::Duration::from_secs(secs));
         pwa_runtime_core::HubControl::set_hibernate_after(self, app_id, after);
+    }
+
+    fn set_ai_read(&self, app_id: &str, allow: bool) {
+        pwa_runtime_core::HubControl::set_ai_read(self, app_id, allow);
     }
 
     fn memory(&self) -> Option<Memory> {
@@ -182,6 +188,13 @@ impl Commands {
                 rename(&id, NameChoice::Text(name))
             }
             "resetName" => rename(&installed_app(request)?, NameChoice::Site),
+            "setAiRead" => {
+                let id = installed_app(request)?;
+                let allow = flag(request, "allow");
+                installer::set_ai_read(&id, allow)?;
+                hub.set_ai_read(&id, allow);
+                Ok(json!({}))
+            }
             "setSleepAfter" => {
                 let id = installed_app(request)?;
                 let secs = request
@@ -380,6 +393,11 @@ mod tests {
             self.calls
                 .borrow_mut()
                 .push(format!("sleep-after {app_id} {secs}"));
+        }
+        fn set_ai_read(&self, app_id: &str, allow: bool) {
+            self.calls
+                .borrow_mut()
+                .push(format!("ai-read {app_id} {allow}"));
         }
         fn memory(&self) -> Option<Memory> {
             None

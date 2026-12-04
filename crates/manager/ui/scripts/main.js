@@ -20,6 +20,7 @@ import { dataLocationForm, dataMoveConfirm } from "./components/data-location.js
 import { updateConfirm } from "./components/update-confirm.js";
 import { cleanupOptions } from "./components/cleanup-options.js";
 import { closeAllConfirm } from "./components/close-all.js";
+import { aiReadConfirm } from "./components/ai-read.js";
 import { isOpen } from "./app-state.js";
 
 const REFRESH_MS = 2000;
@@ -136,8 +137,23 @@ function manage(app) {
       }),
     );
 
+  const setAiRead = (allow) => (button) =>
+    withBusy(button, async () => {
+      const reply = await request("setAiRead", { appId: app.id, allow });
+      if (reply.ok) sheet.close();
+      toast(reply.ok ? t(allow ? "toast.aiReadOn" : "toast.aiReadOff", { name: app.name }) : errorText(reply));
+      refresh();
+    });
+
+  // Allowing asks first, because the page may show private things; stopping needs no question.
+  const aiRead = (event) =>
+    app.aiRead
+      ? setAiRead(false)(event.currentTarget)
+      : sheet.show(aiReadConfirm(app, { onCancel: sheet.close, onConfirm: setAiRead(true) }));
+
   sheet.show(
     appActions(app, latest.icons[app.id], {
+      onAiRead: aiRead,
       onOpen: () => {
         sheet.close();
         openApp(app);

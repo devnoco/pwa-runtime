@@ -34,6 +34,10 @@ const MAGIC_SLEEP_IDLE: usize = 0x5057_4153;
 const MAGIC_OPEN_MANAGER: usize = 0x5057_414D;
 /// "PWAC": close every open app (the manager stays).
 const MAGIC_CLOSE_APPS: usize = 0x5057_4143;
+/// "PWAR": read an app's page for an AI assistant. Payload: `<app id>\n<token>`.
+const MAGIC_READ_PAGE: usize = 0x5057_4152;
+/// The largest request payload: an app ID (64 bytes at most), a newline and a token.
+const MAX_PAYLOAD: usize = 128;
 
 /// A request received by the hub.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,6 +46,11 @@ pub enum HubRequest {
     SleepIdle,
     OpenManager,
     CloseApps,
+    /// Read an app's page and write it to the token's reply file (see `crate::page_read`).
+    ReadPage {
+        app_id: String,
+        token: String,
+    },
 }
 
 /// App ID format check; also satisfies WebView2 profile name rules. Names starting with `_` are reserved for runtime profiles such as the manager.
@@ -134,6 +143,19 @@ pub fn send_close_apps() -> Result<bool> {
     send(MAGIC_CLOSE_APPS, &[], false)
 }
 
+/// Asks the running hub to read an app's page into the token's reply file. False if there is no hub
+/// or it doesn't know the request (an older version).
+pub fn send_read_page(app_id: &str, token: &str) -> Result<bool> {
+    if !is_valid_app_id(app_id) || !crate::page_read::is_valid_token(token) {
+        bail!("invalid app id or token");
+    }
+    send(
+        MAGIC_READ_PAGE,
+        format!("{app_id}\n{token}").as_bytes(),
+        false,
+    )
+}
+
 /// Sends "open the manager" to the running hub. False if there is no hub.
 pub fn send_open_manager() -> Result<bool> {
     send(MAGIC_OPEN_MANAGER, &[], true)
@@ -145,6 +167,7 @@ fn send_request(request: &HubRequest) -> Result<bool> {
         HubRequest::SleepIdle => send_sleep_idle(),
         HubRequest::OpenManager => send_open_manager(),
         HubRequest::CloseApps => send_close_apps(),
+        HubRequest::ReadPage { app_id, token } => send_read_page(app_id, token),
     }
 }
 
@@ -191,6 +214,15 @@ fn parse_request(magic: usize, bytes: &[u8]) -> Option<HubRequest> {
         MAGIC_SLEEP_IDLE if bytes.is_empty() => Some(HubRequest::SleepIdle),
         MAGIC_OPEN_MANAGER if bytes.is_empty() => Some(HubRequest::OpenManager),
         MAGIC_CLOSE_APPS if bytes.is_empty() => Some(HubRequest::CloseApps),
+        MAGIC_READ_PAGE => {
+            let (app_id, token) = std::str::from_utf8(bytes).ok()?.split_once('\n')?;
+            (is_valid_app_id(app_id) && crate::page_read::is_valid_token(token)).then(|| {
+                HubRequest::ReadPage {
+                    app_id: app_id.to_string(),
+                    token: token.to_string(),
+                }
+            })
+        }
         _ => None,
     }
 }
@@ -204,12 +236,13 @@ unsafe extern "system" fn ipc_wndproc(
     if msg == WM_COPYDATA && lparam.0 != 0 {
         // SAFETY: for WM_COPYDATA, lParam is a COPYDATASTRUCT the system keeps valid during this call.
         let cds = unsafe { &*(lparam.0 as *const COPYDATASTRUCT) };
-        let bytes: &[u8] = if cds.lpData.is_null() || cds.cbData == 0 || cds.cbData > 64 {
-            &[]
-        } else {
-            // SAFETY: only reads the cbData bytes the structure above points to.
-            unsafe { std::slice::from_raw_parts(cds.lpData as *const u8, cds.cbData as usize) }
-        };
+        let bytes: &[u8] =
+            if cds.lpData.is_null() || cds.cbData == 0 || cds.cbData as usize > MAX_PAYLOAD {
+                &[]
+            } else {
+                // SAFETY: only reads the cbData bytes the structure above points to.
+                unsafe { std::slice::from_raw_parts(cds.lpData as *const u8, cds.cbData as usize) }
+            };
         if cds.cbData as usize == bytes.len()
             && let Some(request) = parse_request(cds.dwData, bytes)
             && let Some(cb) = ON_REQUEST.get()
@@ -347,6 +380,22 @@ mod tests {
             parse_request(MAGIC_CLOSE_APPS, b""),
             Some(HubRequest::CloseApps)
         );
+        let token = "0123456789abcdef0123456789abcdef";
+        assert_eq!(
+            parse_request(
+                MAGIC_READ_PAGE,
+                format!("app.notion.com\n{token}").as_bytes()
+            ),
+            Some(HubRequest::ReadPage {
+                app_id: "app.notion.com".into(),
+                token: token.into()
+            })
+        );
+        assert_eq!(
+            parse_request(MAGIC_READ_PAGE, b"app.notion.com\n../x"),
+            None
+        );
+        assert_eq!(parse_request(MAGIC_READ_PAGE, b"no-token"), None);
         assert_eq!(parse_request(0x1234, b""), None);
     }
 

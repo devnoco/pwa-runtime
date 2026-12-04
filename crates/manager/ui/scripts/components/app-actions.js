@@ -20,7 +20,7 @@ function menuItem(label, onClick, { detail, danger } = {}) {
 export function appActions(
   app,
   icon,
-  { onOpen, onUpdate, onRename, onResetName, onChangeIcon, onResetIcon, onSleepAfter, onDelete },
+  { onOpen, onUpdate, onRename, onResetName, onChangeIcon, onResetIcon, onSleepAfter, onAiRead, onDelete },
   { sizesReady = true, memoryBytes } = {},
 ) {
   return h(
@@ -41,6 +41,7 @@ export function appActions(
       menuItem(t("actions.changeIcon"), onChangeIcon, { detail: t("actions.changeIconDetail") }),
       app.customIcon ? menuItem(t("actions.resetIcon"), onResetIcon) : null,
       menuItem(t("actions.sleepAfter"), onSleepAfter, { detail: t("sleep.summary", { secs: app.hibernateAfterSecs }) }),
+      menuItem(t("actions.aiRead"), onAiRead, { detail: app.aiRead ? t("aiRead.on") : t("aiRead.off") }),
       isOpen(app.state) && memoryBytes ? infoItem(t("actions.memory"), formatBytes(memoryBytes)) : null,
       infoItem(t("actions.data"), sizesReady ? formatBytes(app.profileBytes) : t("storage.measuring")),
       menuItem(t("actions.delete"), onDelete, { danger: true }),

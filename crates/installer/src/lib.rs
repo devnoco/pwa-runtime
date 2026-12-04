@@ -148,6 +148,8 @@ pub fn install(info: &ManifestInfo, opts: &InstallOptions) -> Result<AppRecord> 
         shortcuts: created,
         custom_icon: false,
         custom_name: false,
+        // Reading the page is something the user allows for an app they know; a reinstall starts off.
+        ai_read: false,
     };
     if let Err(e) = registry::save(&rec) {
         links.rollback();
@@ -388,6 +390,15 @@ pub fn set_hibernate_after(id: &str, secs: u64) -> Result<()> {
     Ok(())
 }
 
+/// Lets AI assistants read the app's page through `pwa-runtime mcp`, or stops them.
+pub fn set_ai_read(id: &str, allow: bool) -> Result<()> {
+    let mut rec = registry::load(id)?;
+    rec.ai_read = allow;
+    registry::save(&rec)?;
+    info!("[{id}] AI may read the page: {allow}");
+    Ok(())
+}
+
 /// Builds the runtime launch config from a registration.
 pub fn app_config(rec: &AppRecord) -> Result<pwa_runtime_core::AppConfig> {
     // Validate the start URL again in case app.json was tampered with.
@@ -404,6 +415,7 @@ pub fn app_config(rec: &AppRecord) -> Result<pwa_runtime_core::AppConfig> {
         window_size: (1200, 800),
         window_state: Some(registry::app_dir(&rec.id)?.join("window.json")),
         icon_path: Some(registry::icon_path(&rec.id)?),
+        ai_read: rec.ai_read,
     })
 }
 

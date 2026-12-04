@@ -49,6 +49,13 @@ impl HubControl {
         let _ = self.proxy.send_event(UserEvent::CloseAll { panel: false });
     }
 
+    /// Lets AI assistants read an open app's page, or stops them, right away.
+    pub fn set_ai_read(&self, app_id: &str, allow: bool) {
+        let _ = self
+            .proxy
+            .send_event(UserEvent::SetAiRead(app_id.to_string(), allow));
+    }
+
     /// Changes how long an open app waits after minimizing before it hibernates (`None`: never).
     pub fn set_hibernate_after(&self, app_id: &str, after: Option<std::time::Duration>) {
         let _ = self

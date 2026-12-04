@@ -27,6 +27,8 @@ pub struct AppStatus {
     pub custom_icon: bool,
     /// The user named the app (it can be reset to the site's name).
     pub custom_name: bool,
+    /// AI assistants may read the app's page (`pwa-runtime mcp` read_page).
+    pub ai_read: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -148,6 +150,7 @@ pub fn overview(usage: &DiskUsage) -> Result<Overview> {
             update: crate::update::pending(&rec.id),
             custom_icon: rec.custom_icon,
             custom_name: rec.custom_name,
+            ai_read: rec.ai_read,
             id: rec.id,
             name: rec.name,
         });

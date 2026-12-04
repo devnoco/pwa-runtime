@@ -19,6 +19,7 @@ mod history_keys;
 pub mod hub;
 pub mod locale;
 pub mod memory;
+pub mod page_read;
 pub mod panel;
 mod placement;
 pub mod policy;
@@ -82,6 +83,8 @@ pub struct AppConfig {
     pub window_state: Option<PathBuf>,
     /// Window and taskbar icon (.ico). Default icon if none.
     pub icon_path: Option<PathBuf>,
+    /// AI assistants may read the page (`pwa-runtime mcp` read_page); the user turns it on per app.
+    pub ai_read: bool,
 }
 
 /// Looks up an app's config by ID (used when the hub is asked to open another app).
@@ -112,6 +115,13 @@ pub(crate) enum UserEvent {
     SleepIdle,
     /// An app's hibernate delay changed (`None`: never). Applies to its open window right away.
     SetHibernateAfter(String, Option<Duration>),
+    /// Whether AI assistants may read an app's page changed. Applies to its open window right away.
+    SetAiRead(String, bool),
+    /// An AI assistant asked for an app's page; the reply goes to the token's file (see `page_read`).
+    ReadPage {
+        app_id: String,
+        token: String,
+    },
     /// Find out which engine processes serve which app (for the manager's memory figures).
     SurveyProcesses,
     /// Close every app window, as if the user closed each one. With `panel`, the panel closes too, so
@@ -830,6 +840,9 @@ fn serve(
                 hub::HubRequest::SleepIdle => UserEvent::SleepIdle,
                 hub::HubRequest::OpenManager => UserEvent::OpenPanel,
                 hub::HubRequest::CloseApps => UserEvent::CloseAll { panel: false },
+                hub::HubRequest::ReadPage { app_id, token } => {
+                    UserEvent::ReadPage { app_id, token }
+                }
             };
             if let Ok(p) = ipc_proxy.lock() {
                 let _ = p.send_event(event);
@@ -938,6 +951,48 @@ fn serve(
                 if let Some(app) = apps.values_mut().find(|a| a.config.app_id == id) {
                     info!("[{id}] hibernate after: {after:?}");
                     app.config.hibernate_after = after;
+                }
+            }
+            Event::UserEvent(UserEvent::SetAiRead(id, allow)) => {
+                if let Some(app) = apps.values_mut().find(|a| a.config.app_id == id) {
+                    info!("[{id}] AI may read the page: {allow}");
+                    app.config.ai_read = allow;
+                }
+            }
+            Event::UserEvent(UserEvent::ReadPage { app_id, token }) => {
+                let app = apps.values().find(|a| a.config.app_id == app_id);
+                match app {
+                    None => page_read::write_reply(
+                        &token,
+                        &page_read::error_json("The app isn't open. Open it first (open_app)."),
+                    ),
+                    Some(app) if !app.config.ai_read => page_read::write_reply(
+                        &token,
+                        &page_read::error_json(
+                            "The user hasn't allowed AI to read this app. They can allow it in the PWA Runtime manager: the app's menu > \"Let AI read this app\".",
+                        ),
+                    ),
+                    Some(app) => match &app.webview {
+                        None => page_read::write_reply(
+                            &token,
+                            &page_read::error_json(
+                                "The app is asleep and has no page loaded. Open it (open_app) and try again.",
+                            ),
+                        ),
+                        Some(webview) => {
+                            info!("[{app_id}] AI read the page");
+                            let reply_token = token.clone();
+                            if let Err(e) = webview.evaluate_script_with_callback(
+                                page_read::SCRIPT,
+                                move |json| page_read::write_reply(&reply_token, &json),
+                            ) {
+                                page_read::write_reply(
+                                    &token,
+                                    &page_read::error_json(&format!("could not read the page: {e}")),
+                                );
+                            }
+                        }
+                    },
                 }
             }
             Event::UserEvent(UserEvent::SleepIdle) => {

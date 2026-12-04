@@ -27,6 +27,9 @@ pub struct AppRecord {
     /// The user named this app, so updates from the site never rename it.
     #[serde(default)]
     pub custom_name: bool,
+    /// The user lets AI assistants read this app's page through `pwa-runtime mcp` (off by default).
+    #[serde(default)]
+    pub ai_read: bool,
 }
 
 /// Runtime data root: `%LOCALAPPDATA%\pwa-runtime`

@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Added
+
+- AI assistants can read an open app's page through `pwa-runtime mcp` (`read_page`: its address without the query string, title and text) for apps you allow. Allowing is per app, off by default, and asks first: the app's menu in the manager has "Let AI read this app". Each read is logged.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added

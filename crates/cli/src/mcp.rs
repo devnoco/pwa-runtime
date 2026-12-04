@@ -91,7 +91,7 @@ fn handle_line(line: &str) -> Option<Value> {
                     "serverInfo": { "name": "pwa-runtime", "version": env!("CARGO_PKG_VERSION") },
                     "instructions": "Manage web apps installed with PWA Runtime on this Windows PC. \
                         Apps sleep (free their memory) when minimized; opening one wakes it. \
-                        Installing shows the user a confirmation dialog; nothing here uninstalls apps.",
+                        Installing shows the user a confirmation dialog; nothing here uninstalls apps. read_page works only for apps the user allowed.",
                 }),
             )
         }
@@ -183,6 +183,11 @@ fn tools() -> Value {
             "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true },
         },
         {
+            "name": "read_page",
+            "description": "Read the page an open app shows: its address (without query string), title and text (up to 60,000 characters). Works only for apps the user allowed in the PWA Runtime manager (the app's menu > \"Let AI read this app\"), and only while the app is open and awake. Each app has its own sign-ins, so this sees what the user is signed in to there.",
+            "inputSchema": app_id,
+            "annotations": { "readOnlyHint": true, "openWorldHint": false },
+        },        {
             "name": "install_app",
             "description": "Install a website or web app as a Windows app. The user sees a Windows dialog with the app's name and address and must choose Yes; returns whether they did.",
             "inputSchema": {
@@ -210,6 +215,7 @@ fn call(name: &str, args: &Value) -> Result<Value> {
             "Every open app is closing.",
         ),
         "install_app" => install_app(&string_arg(args, "url")?),
+        "read_page" => read_page(&string_arg(args, "app_id")?),
         other => Err(UnknownTool(other.to_string()).into()),
     }
 }
@@ -334,6 +340,62 @@ fn find_app(query: &str) -> Result<String> {
             )
         }
     }
+}
+
+fn read_page(app: &str) -> Result<Value> {
+    use pwa_runtime_core::page_read;
+    let id = find_app(app)?;
+    if !registry::load(&id)?.ai_read {
+        bail!(
+            "The user hasn't allowed AI to read {id}. They can allow it in the PWA Runtime manager: the app's menu > \"Let AI read this app\"."
+        );
+    }
+    let token = random_token();
+    let reply = page_read::reply_path(&token)?;
+    if !pwa_runtime_core::hub::send_read_page(&id, &token)? {
+        if pwa_runtime_core::hub::is_running() {
+            bail!(
+                "The running PWA Runtime is an older version that can't read pages. Update it from the manager, then close and reopen it."
+            );
+        }
+        bail!("{id} isn't open. Open it first (open_app).");
+    }
+    // The hub answers once the page has run the script; a busy page can take a moment.
+    let started = std::time::Instant::now();
+    let text = loop {
+        if let Ok(text) = std::fs::read_to_string(&reply) {
+            let _ = std::fs::remove_file(&reply);
+            break text;
+        }
+        if started.elapsed() > std::time::Duration::from_secs(15) {
+            bail!("{id} didn't answer in 15 seconds; the page may be busy. Try again.");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    };
+    let mut page: Value = serde_json::from_str(&text).context("unreadable reply from the app")?;
+    if let Some(message) = page.get("error").and_then(Value::as_str) {
+        bail!("{message}");
+    }
+    page["appId"] = json!(id);
+    Ok(page)
+}
+
+/// 32 hex digits from the standard library's per-process random hash keys.
+fn random_token() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    let mut out = String::new();
+    for i in 0..2u8 {
+        let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+        h.write_u8(i);
+        h.write_u128(
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0),
+        );
+        out.push_str(&format!("{:016x}", h.finish()));
+    }
+    out
 }
 
 fn install_app(url: &str) -> Result<Value> {
@@ -479,7 +541,11 @@ mod tests {
             .iter()
             .map(|t| t["name"].as_str().unwrap())
             .collect();
-        assert!(names.contains(&"list_apps") && names.contains(&"install_app"));
+        assert!(
+            names.contains(&"list_apps")
+                && names.contains(&"install_app")
+                && names.contains(&"read_page")
+        );
         assert!(
             !names
                 .iter()
