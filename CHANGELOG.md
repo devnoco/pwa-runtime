@@ -10,6 +10,8 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.5.1] - 2026-12-04
+
 ### Added
 
 - AI assistants can read an open app's page through `pwa-runtime mcp` (`read_page`: its address without the query string, title and text) for apps you allow. Allowing is per app, off by default, and asks first: the app's menu in the manager has "AI page reading". Each read is logged.
@@ -157,7 +159,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/devnoco/pwa-runtime/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/devnoco/pwa-runtime/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/devnoco/pwa-runtime/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/devnoco/pwa-runtime/compare/v0.4.0...v0.4.1
