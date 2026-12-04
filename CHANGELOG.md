@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Fixed
+
+- PWA Runtime runs on a Windows without the Visual C++ Redistributable. Its programs needed VCRUNTIME140.dll and stopped at a "DLL not found" message where it was missing; the C runtime is now built into them.
+
 ### Added
 
 - The manager shows how much memory each open app uses, next to its address and in its menu, and the total PWA Runtime uses at the top. The engine processes the apps share are counted in the total.

@@ -1,0 +1,4 @@
+# Link the C runtime into the executables. Without it they need the Visual C++ Redistributable
+# (VCRUNTIME140.dll), which a fresh Windows doesn't have: there they stop at a "DLL not found" dialog.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
