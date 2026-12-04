@@ -2072,7 +2072,7 @@ dependencies = [
 
 [[package]]
 name = "pwa-runtime"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "anyhow",
  "clap",
@@ -2088,7 +2088,7 @@ dependencies = [
 
 [[package]]
 name = "pwa-runtime-core"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "anyhow",
  "log",
@@ -2103,7 +2103,7 @@ dependencies = [
 
 [[package]]
 name = "pwa-runtime-installer"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "anyhow",
  "base64",
@@ -2121,7 +2121,7 @@ dependencies = [
 
 [[package]]
 name = "pwa-runtime-manager"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "anyhow",
  "log",

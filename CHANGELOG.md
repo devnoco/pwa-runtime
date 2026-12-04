@@ -10,6 +10,8 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.5.3] - 2026-12-05
+
 ### Added
 
 - AI assistants can act in apps you set to "Read and act": the MCP server gains `click` (by a button's or link's text, a CSS selector, or screenshot coordinates), `type_text`, `press_key`, `scroll`, `navigate` and `run_script`. Clicks and keys arrive as real input through the WebView's DevTools protocol, a banner at the top of the app says an assistant is acting, and each action is logged.
@@ -177,7 +179,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/devnoco/pwa-runtime/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/devnoco/pwa-runtime/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/devnoco/pwa-runtime/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/devnoco/pwa-runtime/compare/v0.4.2...v0.5.0
