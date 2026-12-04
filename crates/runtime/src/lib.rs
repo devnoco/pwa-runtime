@@ -969,7 +969,7 @@ fn serve(
                     Some(app) if !app.config.ai_read => page_read::write_reply(
                         &token,
                         &page_read::error_json(
-                            "The user hasn't allowed AI to read this app. They can allow it in the PWA Runtime manager: the app's menu > \"Let AI read this app\".",
+                            "The user hasn't allowed AI to read this app. They can allow it in the PWA Runtime manager: the app's menu > \"AI page reading\".",
                         ),
                     ),
                     Some(app) => match &app.webview {

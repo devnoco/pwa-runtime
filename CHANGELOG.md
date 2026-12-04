@@ -12,7 +12,11 @@ Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTI
 
 ### Added
 
-- AI assistants can read an open app's page through `pwa-runtime mcp` (`read_page`: its address without the query string, title and text) for apps you allow. Allowing is per app, off by default, and asks first: the app's menu in the manager has "Let AI read this app". Each read is logged.
+- AI assistants can read an open app's page through `pwa-runtime mcp` (`read_page`: its address without the query string, title and text) for apps you allow. Allowing is per app, off by default, and asks first: the app's menu in the manager has "AI page reading". Each read is logged.
+
+### Changed
+
+- An app's menu in the manager is shorter: its memory and data size sit under its address, renaming and changing the icon are under "Name and icon", and the menu keeps the sleep delay, AI page reading and Delete.
 
 ## [0.5.0] - 2026-12-04
 

@@ -12,7 +12,7 @@ import { removeFromStorage, renderStorage } from "./components/storage-summary.j
 import { vanish } from "./vanish.js";
 import { renderEmptyState } from "./components/empty-state.js";
 import { openSheet } from "./components/sheet.js";
-import { appActions } from "./components/app-actions.js";
+import { appActions, nameIconMenu } from "./components/app-actions.js";
 import { deleteConfirm } from "./components/delete-confirm.js";
 import { renameForm } from "./components/rename-form.js";
 import { sleepAfterForm } from "./components/sleep-after.js";
@@ -151,22 +151,34 @@ function manage(app) {
       ? setAiRead(false)(event.currentTarget)
       : sheet.show(aiReadConfirm(app, { onCancel: sheet.close, onConfirm: setAiRead(true) }));
 
-  sheet.show(
-    appActions(app, latest.icons[app.id], {
-      onAiRead: aiRead,
-      onOpen: () => {
-        sheet.close();
-        openApp(app);
-      },
-      onUpdate: confirmUpdate,
-      onSleepAfter: sleepAfter,
-      onRename: rename,
-      onResetName: resetName,
-      onChangeIcon: setIcon("pickIcon", "toast.iconChanged"),
-      onResetIcon: setIcon("resetIcon", "toast.iconReset"),
-      onDelete: confirmDelete,
-    }, { sizesReady: latest.sizesReady, memoryBytes: latest.memory?.apps[app.id] }),
-  );
+  const nameIcon = () =>
+    sheet.show(
+      nameIconMenu(app, {
+        onRename: rename,
+        onResetName: resetName,
+        onChangeIcon: setIcon("pickIcon", "toast.iconChanged"),
+        onResetIcon: setIcon("resetIcon", "toast.iconReset"),
+        onBack: showActions,
+      }),
+    );
+
+  function showActions() {
+    sheet.show(
+      appActions(app, latest.icons[app.id], {
+        onOpen: () => {
+          sheet.close();
+          openApp(app);
+        },
+        onUpdate: confirmUpdate,
+        onNameIcon: nameIcon,
+        onSleepAfter: sleepAfter,
+        onAiRead: aiRead,
+        onDelete: confirmDelete,
+      }, { sizesReady: latest.sizesReady, memoryBytes: latest.memory?.apps[app.id] }),
+    );
+  }
+
+  showActions();
 }
 
 /** Closes every open app after asking; the manager stays open. */

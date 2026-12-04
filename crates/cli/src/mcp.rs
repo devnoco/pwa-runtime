@@ -184,7 +184,7 @@ fn tools() -> Value {
         },
         {
             "name": "read_page",
-            "description": "Read the page an open app shows: its address (without query string), title and text (up to 60,000 characters). Works only for apps the user allowed in the PWA Runtime manager (the app's menu > \"Let AI read this app\"), and only while the app is open and awake. Each app has its own sign-ins, so this sees what the user is signed in to there.",
+            "description": "Read the page an open app shows: its address (without query string), title and text (up to 60,000 characters). Works only for apps the user allowed in the PWA Runtime manager (the app's menu > \"AI page reading\"), and only while the app is open and awake. Each app has its own sign-ins, so this sees what the user is signed in to there.",
             "inputSchema": app_id,
             "annotations": { "readOnlyHint": true, "openWorldHint": false },
         },        {
@@ -347,7 +347,7 @@ fn read_page(app: &str) -> Result<Value> {
     let id = find_app(app)?;
     if !registry::load(&id)?.ai_read {
         bail!(
-            "The user hasn't allowed AI to read {id}. They can allow it in the PWA Runtime manager: the app's menu > \"Let AI read this app\"."
+            "The user hasn't allowed AI to read {id}. They can allow it in the PWA Runtime manager: the app's menu > \"AI page reading\"."
         );
     }
     let token = random_token();

@@ -116,7 +116,7 @@ pwa-runtime self-update           # 확인 후 받아서 설치
   { "mcpServers": { "pwa-runtime": { "command": "C:\\Users\\<사용자>\\AppData\\Local\\pwa-runtime\\bin\\pwa-runtime.exe", "args": ["mcp"] } } }
   ```
 
-도구: `list_apps`, `get_memory`, `get_storage`, `open_app`, `sleep_idle_apps`, `close_all_apps`, `install_app`, 그리고 열린 앱의 주소, 제목, 글자를 읽는 `read_page`. 페이지에 로그인한 내용이 보일 수 있어서, 관리 창에서 허용한 앱(앱 메뉴 > "AI가 이 앱 화면 읽기")만 읽는다.
+도구: `list_apps`, `get_memory`, `get_storage`, `open_app`, `sleep_idle_apps`, `close_all_apps`, `install_app`, 그리고 열린 앱의 주소, 제목, 글자를 읽는 `read_page`. 페이지에 로그인한 내용이 보일 수 있어서, 관리 창에서 허용한 앱(앱 메뉴 > "AI 화면 읽기")만 읽는다.
 ## 보안
 
 앱은 신뢰할 수 없는 웹 콘텐츠를 실행하므로 런타임이 페이지가 할 수 있는 일을 제한한다. 시작 URL은 https만(평문 http는 `localhost`만), 최상위 탐색은 http(s)만, 새 창을 여는 링크는 기본 브라우저로(로그인 창처럼 페이지가 크기를 정해 연 팝업만 앱에 남는다), manifest와 아이콘은 https로만 받는다. 브라우저 확장은 URL 설치 요청만 보낼 수 있고, 호스트가 페이지와 manifest를 직접 다시 받아 Windows 확인 창에서 승인을 받은 뒤에만 설치한다.
