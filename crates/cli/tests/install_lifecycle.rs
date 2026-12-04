@@ -267,6 +267,143 @@ fn an_app_can_be_renamed_and_keeps_its_name_over_updates() {
     assert!(p.shortcuts().is_empty());
 }
 
+/// The engine folder in the default place, and the settings file, of a test profile.
+fn default_engine(p: &Profile) -> PathBuf {
+    p.dir.join(r"Local\pwa-runtime\engine\webview2")
+}
+
+fn settings(p: &Profile) -> String {
+    std::fs::read_to_string(p.dir.join(r"Local\pwa-runtime\settings.json")).unwrap_or_default()
+}
+
+#[test]
+fn app_data_moves_to_another_folder_and_back() {
+    let p = Profile::new("move-data");
+    let marker = default_engine(&p).join(r"EBWebView\WV2Profile_x\Cookies");
+    std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
+    std::fs::write(&marker, "signed in").unwrap();
+    let parent = p.dir.join("Other drive");
+    std::fs::create_dir_all(&parent).unwrap();
+
+    p.ok(&["move-data", parent.to_str().unwrap(), "--yes"]);
+    let moved = parent.join(r"PWA Runtime\EBWebView\WV2Profile_x\Cookies");
+    assert_eq!(std::fs::read_to_string(&moved).unwrap(), "signed in");
+    assert!(!default_engine(&p).exists(), "the old folder is gone");
+    assert!(
+        !default_engine(&p).parent().unwrap().exists(),
+        "and its empty parent"
+    );
+    assert!(settings(&p).contains("PWA Runtime"), "{}", settings(&p));
+    let shown = String::from_utf8_lossy(&p.ok(&["data-location"]).stdout).to_string();
+    assert!(shown.contains("PWA Runtime"), "{shown}");
+
+    p.ok(&["move-data", "--default", "--yes"]);
+    assert_eq!(std::fs::read_to_string(&marker).unwrap(), "signed in");
+    assert!(!parent.join("PWA Runtime").exists());
+    assert!(!settings(&p).contains("engine_dir"), "{}", settings(&p));
+}
+
+#[test]
+fn app_data_never_moves_into_a_folder_with_files() {
+    let p = Profile::new("move-full");
+    std::fs::create_dir_all(default_engine(&p)).unwrap();
+    let taken = p.dir.join(r"Other drive\PWA Runtime");
+    std::fs::create_dir_all(&taken).unwrap();
+    std::fs::write(taken.join("mine.txt"), "keep").unwrap();
+
+    let other = p.dir.join("Other drive");
+    assert!(
+        !p.cli(&["move-data", other.to_str().unwrap(), "--yes"])
+            .status
+            .success()
+    );
+    assert_eq!(
+        std::fs::read_to_string(taken.join("mine.txt")).unwrap(),
+        "keep"
+    );
+    assert!(default_engine(&p).exists());
+    assert!(settings(&p).is_empty(), "nothing switched");
+}
+
+#[test]
+fn a_missing_data_folder_is_not_replaced_by_an_empty_one() {
+    let (site, p) = (Site::start("Alpha"), Profile::new("move-missing"));
+    let gone = p.dir.join(r"Unplugged\PWA Runtime");
+    std::fs::create_dir_all(p.dir.join(r"Local\pwa-runtime")).unwrap();
+    std::fs::write(
+        p.dir.join(r"Local\pwa-runtime\settings.json"),
+        serde_like_json_path(&gone),
+    )
+    .unwrap();
+    // Installing doesn't touch app data; opening an app is where a missing folder stops (with a message).
+    let _ = p.cli(&["install", "--url", &site.base, "--yes"]);
+    assert!(!p.cli(&["move-data", "--default", "--yes"]).status.success());
+    assert!(!gone.exists(), "no empty folder in its place");
+    assert!(!default_engine(&p).exists(), "nor in the default place");
+}
+
+/// `{"engine_dir": "<path>"}` with the backslashes JSON needs.
+fn serde_like_json_path(path: &Path) -> String {
+    format!(
+        r#"{{"engine_dir": "{}"}}"#,
+        path.display().to_string().replace('\\', "\\\\")
+    )
+}
+
+#[test]
+fn purging_moved_data_deletes_only_its_own_folder() {
+    let (site, p) = (Site::start("Alpha"), Profile::new("move-purge"));
+    p.ok(&["install", "--url", &site.base, "--yes"]);
+    let parent = p.dir.join("Other drive");
+    std::fs::create_dir_all(&parent).unwrap();
+    std::fs::write(parent.join("unrelated.txt"), "keep").unwrap();
+    p.ok(&["move-data", parent.to_str().unwrap(), "--yes"]);
+    assert!(parent.join("PWA Runtime").is_dir());
+
+    p.ok(&["uninstall", APP_ID, "--purge-data", "--yes"]);
+    p.ok(&["setup", "--uninstall", "--purge-apps", "--yes"]);
+    assert!(!parent.join("PWA Runtime").exists());
+    assert_eq!(
+        std::fs::read_to_string(parent.join("unrelated.txt")).unwrap(),
+        "keep",
+        "the folder the user picked is theirs"
+    );
+}
+
+#[test]
+fn a_move_cut_short_after_the_copy_is_finished_next_time() {
+    let p = Profile::new("move-journal");
+    let root = p.dir.join(r"Local\pwa-runtime");
+    // The data made it to its new place, but the settings never switched.
+    let to = p.dir.join(r"Other drive\PWA Runtime");
+    std::fs::create_dir_all(&to).unwrap();
+    std::fs::write(to.join("Cookies"), "signed in").unwrap();
+    std::fs::create_dir_all(&root).unwrap();
+    let journal = format!(
+        r#"{{"from": "{}", "to": "{}", "stage": "switching"}}"#,
+        default_engine(&p)
+            .display()
+            .to_string()
+            .replace('\\', "\\\\"),
+        to.display().to_string().replace('\\', "\\\\")
+    );
+    std::fs::write(root.join("data-move.json"), journal).unwrap();
+
+    // Any move starts by finishing the earlier one; this one then has nothing to do.
+    let parent = p.dir.join("Other drive");
+    assert!(
+        !p.cli(&["move-data", parent.to_str().unwrap(), "--yes"])
+            .status
+            .success()
+    );
+    assert!(settings(&p).contains("PWA Runtime"), "{}", settings(&p));
+    assert!(!root.join("data-move.json").exists());
+    assert_eq!(
+        std::fs::read_to_string(to.join("Cookies")).unwrap(),
+        "signed in"
+    );
+}
+
 #[test]
 fn the_sleep_delay_can_be_changed() {
     let (site, p) = (Site::start("Alpha"), Profile::new("sleep-after"));

@@ -191,7 +191,7 @@ pub struct UninstallReport {
 /// (executables, PATH entry, "Installed apps" entry) is kept so the uninstall can simply be run again.
 pub fn uninstall(purge_apps: bool) -> Result<UninstallReport> {
     // Open apps lock their files; refuse before changing anything.
-    if crate::status::any_app_open() || (purge_apps && pwa_runtime_core::hub::is_running()) {
+    if crate::status::any_app_open() || (purge_apps && crate::data_move::engine_in_use()) {
         return Err(crate::user_error::UserError::EngineRunning.into());
     }
     let mut report = UninstallReport {
@@ -220,8 +220,17 @@ pub fn uninstall(purge_apps: bool) -> Result<UninstallReport> {
     winreg::delete_tree(UNINSTALL_KEY)?;
     schedule_bin_removal(&registry::bin_dir()?)?;
     if purge_apps {
-        let engine_root = registry::engine_data_dir()?.parent().map(Path::to_path_buf);
-        for dir in std::iter::once(registry::apps_dir()?).chain(engine_root) {
+        // App data moved to another drive is its own `PWA Runtime` folder: delete that folder, never the
+        // folder the user picked to hold it. In the default place it is `engine\webview2`, under `engine`.
+        let engine = match registry::load_settings()?.engine_dir {
+            Some(moved) => moved,
+            None => registry::root_dir()?.join("engine"),
+        };
+        let settings = registry::settings_path()?;
+        if settings.exists() {
+            let _ = std::fs::remove_file(&settings);
+        }
+        for dir in [registry::apps_dir()?, engine] {
             if dir.exists()
                 && let Err(e) = std::fs::remove_dir_all(&dir)
             {

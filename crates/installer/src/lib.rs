@@ -4,6 +4,7 @@ mod binaries;
 pub mod cleanup;
 pub mod custom_icon;
 pub mod custom_name;
+pub mod data_move;
 pub mod icon;
 pub mod letter_icon;
 pub mod manifest;

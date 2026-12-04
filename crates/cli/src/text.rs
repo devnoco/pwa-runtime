@@ -171,6 +171,25 @@ pub fn icon_changed(id: &str, reset: bool) -> String {
     }
 }
 
+pub fn data_location(path: &str) -> String {
+    say!(ko: "앱 데이터 위치: {path}", en: "App data: {path}")
+}
+
+pub fn data_location_default(path: &str) -> String {
+    say!(ko: "기본 위치: {path}", en: "Default place: {path}")
+}
+
+pub fn move_data_plan(from: &str, to: &str, mb: u64) -> String {
+    say!(
+        ko: "앱 데이터({mb} MB)를 옮겨요\n  지금: {from}\n  새 위치: {to}\n옮기는 동안 앱을 열 수 없어요. 끝나면 지금 위치의 데이터는 지워요.",
+        en: "Moving app data ({mb} MB)\n  From: {from}\n  To: {to}\nApps can't open while it moves. The data at the old place is deleted afterwards."
+    )
+}
+
+pub fn move_data_done(to: &str) -> String {
+    say!(ko: "앱 데이터를 옮겼어요: {to}", en: "App data moved: {to}")
+}
+
 pub fn sleep_after_set(id: &str, secs: u64) -> String {
     if secs == 0 {
         say!(

@@ -31,6 +31,13 @@ fn serve(request: HubRequest, start: HubStart) -> Result<()> {
         }
         LaunchRole::Hub(guard) => {
             info!("starting hub");
+            // A data move cut short is finished or undone before the engine opens its folder.
+            if let Err(e) = installer::data_move::recover() {
+                log::warn!("could not finish an interrupted data move: {e:#}");
+            }
+            // App data moved to a drive that isn't connected stops here with a message, instead of the
+            // engine starting over in an empty folder.
+            registry::engine_data_dir()?;
             installer::self_update::remove_old_binaries();
             installer::profile_removal::finish_pending();
             // A self-updated runtime keeps the host registration from its first setup; allow new store IDs.

@@ -84,6 +84,20 @@ enum Command {
         #[arg(long)]
         reset: bool,
     },
+    /// Show where app data is kept
+    DataLocation,
+    /// Move app data (sign-ins, caches, site storage) to another folder, or back to the default place
+    MoveData {
+        /// Folder to keep app data in; a "PWA Runtime" folder is made inside it
+        #[arg(conflicts_with = "default", required_unless_present = "default")]
+        folder: Option<std::path::PathBuf>,
+        /// Move app data back to the default place in %LOCALAPPDATA%
+        #[arg(long)]
+        default: bool,
+        /// Skip the confirmation
+        #[arg(long, short)]
+        yes: bool,
+    },
     /// Set how long an app waits after minimizing before it sleeps
     SleepAfter {
         id: String,
@@ -372,6 +386,50 @@ fn main() -> Result<()> {
             };
             custom_icon::set(&id, choice)?;
             println!("{}", text::icon_changed(&id, file.is_none()));
+            Ok(())
+        }
+        Command::DataLocation => {
+            let current = registry::configured_engine_dir()?;
+            let default = registry::default_engine_dir()?;
+            println!("{}", text::data_location(&current.display().to_string()));
+            if current != default {
+                println!(
+                    "{}",
+                    text::data_location_default(&default.display().to_string())
+                );
+            }
+            Ok(())
+        }
+        Command::MoveData {
+            folder,
+            default: _,
+            yes,
+        } => {
+            use pwa_runtime_installer::data_move;
+            let plan = data_move::plan(folder.as_deref())?;
+            println!(
+                "{}",
+                text::move_data_plan(
+                    &plan.from.display().to_string(),
+                    &plan.to.display().to_string(),
+                    plan.bytes.div_ceil(1024 * 1024)
+                )
+            );
+            if !yes && !confirm(text::continue_question())? {
+                println!("{}", text::cancelled());
+                return Ok(());
+            }
+            let total = plan.bytes.max(1);
+            let mut shown = 0;
+            data_move::run(&plan, |copied| {
+                let percent = copied * 100 / total;
+                if percent >= shown + 10 || copied == plan.bytes {
+                    shown = percent;
+                    eprint!("\r{percent:>3}%");
+                }
+            })?;
+            eprintln!();
+            println!("{}", text::move_data_done(&plan.to.display().to_string()));
             Ok(())
         }
         Command::SleepAfter { id, seconds } => {

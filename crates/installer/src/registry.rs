@@ -58,9 +58,67 @@ pub fn validate_id(id: &str) -> Result<()> {
     Ok(())
 }
 
-/// WebView2 user data folder of the shared engine. Every installed app uses it, separated by per-app profiles.
-pub fn engine_data_dir() -> Result<PathBuf> {
+/// Choices the user made for the runtime as a whole, kept in `settings.json` in the data root.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Settings {
+    /// Where the shared engine keeps app data, when the user moved it off the default place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engine_dir: Option<PathBuf>,
+}
+
+pub fn settings_path() -> Result<PathBuf> {
+    Ok(root_dir()?.join("settings.json"))
+}
+
+/// The settings; defaults when there is no file yet. A file that can't be read is an error, not the
+/// defaults: falling back would point the engine at the default place, an empty profile.
+pub fn load_settings() -> Result<Settings> {
+    let path = settings_path()?;
+    match std::fs::read_to_string(&path) {
+        Ok(text) => {
+            serde_json::from_str(&text).with_context(|| format!("cannot read {}", path.display()))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Settings::default()),
+        Err(e) => Err(e).with_context(|| format!("cannot read {}", path.display())),
+    }
+}
+
+/// Saves the settings in one step: a crash leaves either the old file or the new one.
+pub fn save_settings(settings: &Settings) -> Result<()> {
+    let path = settings_path()?;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, serde_json::to_string_pretty(settings)?)?;
+    std::fs::rename(&tmp, &path).with_context(|| format!("cannot write {}", path.display()))
+}
+
+/// Where app data lives unless the user moved it: `%LOCALAPPDATA%\pwa-runtime\engine\webview2`.
+pub fn default_engine_dir() -> Result<PathBuf> {
     Ok(root_dir()?.join("engine").join("webview2"))
+}
+
+/// Where app data is set to be, whether or not that folder is there now.
+pub fn configured_engine_dir() -> Result<PathBuf> {
+    match load_settings()?.engine_dir {
+        Some(dir) => Ok(dir),
+        None => default_engine_dir(),
+    }
+}
+
+/// WebView2 user data folder of the shared engine. Every installed app uses it, separated by per-app profiles.
+///
+/// When the user moved it and the folder is gone (its drive isn't connected), this is an error. Starting
+/// over in an empty folder would look as if every sign-in and every app's data were lost.
+pub fn engine_data_dir() -> Result<PathBuf> {
+    match load_settings()?.engine_dir {
+        Some(dir) if dir.is_dir() => Ok(dir),
+        Some(dir) => {
+            Err(crate::user_error::UserError::DataFolderMissing(dir.display().to_string()).into())
+        }
+        None => default_engine_dir(),
+    }
 }
 
 /// An app's profile folder inside the shared engine. WebView2 puts named profiles in `<UDF>\EBWebView\WV2Profile_<name>` (observed).
