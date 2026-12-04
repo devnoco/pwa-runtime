@@ -42,7 +42,7 @@ impl HostEnv for RealEnv {
 
     fn open_manager(&self) -> Result<()> {
         let exe = registry::bin_dir()?.join(installer::LAUNCHER_EXE);
-        let child = std::process::Command::new(exe).arg("--manager").spawn()?;
+        let child = detached(&exe).arg("--manager").spawn()?;
         hand_over_foreground(child.id());
         Ok(())
     }
@@ -57,14 +57,46 @@ impl HostEnv for RealEnv {
 
     fn launch(&self, app_id: &str) -> Result<()> {
         let exe = registry::bin_dir()?.join(installer::LAUNCHER_EXE);
-        let child = std::process::Command::new(exe).arg(app_id).spawn()?;
+        let child = detached(&exe).arg(app_id).spawn()?;
         hand_over_foreground(child.id());
         Ok(())
     }
 }
 
+/// A command for the launcher that gets none of this host's standard streams. The launcher may become
+/// the hub and run for hours; it must not keep the browser's messaging pipes open.
+fn detached(exe: &std::path::Path) -> std::process::Command {
+    use std::process::Stdio;
+    let mut command = std::process::Command::new(exe);
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    command
+}
+
+/// Makes this host's own standard handles non-inheritable. Windows hands every inheritable handle to a
+/// child, so null stdio for the launcher isn't enough to keep the browser's pipes out of it.
+fn keep_std_handles_to_this_process() {
+    use windows::Win32::Foundation::{HANDLE_FLAG_INHERIT, HANDLE_FLAGS, SetHandleInformation};
+    use windows::Win32::System::Console::{
+        GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+    };
+    for which in [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
+        // SAFETY: only changes the inherit flag of this process's own standard handles.
+        unsafe {
+            if let Ok(handle) = GetStdHandle(which)
+                && !handle.is_invalid()
+            {
+                let _ = SetHandleInformation(handle, HANDLE_FLAG_INHERIT.0, HANDLE_FLAGS(0));
+            }
+        }
+    }
+}
+
 fn main() {
     init_log();
+    keep_std_handles_to_this_process();
     let caller = std::env::args().nth(1);
     let allowed = native_host::load_allowed_ids().unwrap_or_default();
     if !native_host::caller_allowed(caller.as_deref(), &allowed) {

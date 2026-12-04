@@ -10,6 +10,10 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Fixed
+
+- An app opened from the browser extension no longer holds on to the browser's connection to PWA Runtime until the app closes. The extension's helper passed its pipes to the app it started; now it keeps them, as the MCP server already did.
+
 ## [0.5.3] - 2026-12-05
 
 ### Added
