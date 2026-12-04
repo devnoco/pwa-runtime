@@ -29,6 +29,8 @@ pub struct AppStatus {
     pub custom_name: bool,
     /// AI assistants may read the app's page (`pwa-runtime mcp` read_page).
     pub ai_read: bool,
+    /// AI assistants may also act in the app (click, type, navigate, run scripts).
+    pub ai_control: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -150,7 +152,8 @@ pub fn overview(usage: &DiskUsage) -> Result<Overview> {
             update: crate::update::pending(&rec.id),
             custom_icon: rec.custom_icon,
             custom_name: rec.custom_name,
-            ai_read: rec.ai_read,
+            ai_read: rec.ai_read || rec.ai_control,
+            ai_control: rec.ai_control,
             id: rec.id,
             name: rec.name,
         });

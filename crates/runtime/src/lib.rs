@@ -19,6 +19,7 @@ mod history_keys;
 pub mod hub;
 pub mod locale;
 pub mod memory;
+pub mod page_act;
 pub mod page_read;
 pub mod panel;
 mod placement;
@@ -85,6 +86,8 @@ pub struct AppConfig {
     pub icon_path: Option<PathBuf>,
     /// AI assistants may read the page (`pwa-runtime mcp` read_page); the user turns it on per app.
     pub ai_read: bool,
+    /// AI assistants may also act in the page (`pwa-runtime mcp` click, type, navigate, run_script).
+    pub ai_control: bool,
 }
 
 /// Looks up an app's config by ID (used when the hub is asked to open another app).
@@ -115,8 +118,13 @@ pub(crate) enum UserEvent {
     SleepIdle,
     /// An app's hibernate delay changed (`None`: never). Applies to its open window right away.
     SetHibernateAfter(String, Option<Duration>),
-    /// Whether AI assistants may read an app's page changed. Applies to its open window right away.
-    SetAiRead(String, bool),
+    /// What AI assistants may do with an app changed (read its page, act in it). Applies to its open
+    /// window right away.
+    SetAiAccess {
+        app_id: String,
+        read: bool,
+        control: bool,
+    },
     /// An AI assistant asked for an app's page, console or screenshot; the reply goes to the token's
     /// file (see `page_read`).
     ReadPage {
@@ -962,10 +970,15 @@ fn serve(
                     app.config.hibernate_after = after;
                 }
             }
-            Event::UserEvent(UserEvent::SetAiRead(id, allow)) => {
-                if let Some(app) = apps.values_mut().find(|a| a.config.app_id == id) {
-                    info!("[{id}] AI may read the page: {allow}");
-                    app.config.ai_read = allow;
+            Event::UserEvent(UserEvent::SetAiAccess {
+                app_id,
+                read,
+                control,
+            }) => {
+                if let Some(app) = apps.values_mut().find(|a| a.config.app_id == app_id) {
+                    info!("[{app_id}] AI may read the page: {}, act in it: {control}", read || control);
+                    app.config.ai_read = read || control;
+                    app.config.ai_control = control;
                 }
             }
             Event::UserEvent(UserEvent::ReadPage {
@@ -982,9 +995,17 @@ fn serve(
                     Some(app) if !app.config.ai_read => page_read::write_reply(
                         &token,
                         &page_read::error_json(
-                            "The user hasn't allowed AI to read this app. They can allow it in the PWA Runtime manager: the app's menu > \"AI page reading\".",
+                            "The user hasn't allowed AI to read this app. They can allow it in the PWA Runtime manager: the app's menu > \"AI access\".",
                         ),
                     ),
+                    Some(app) if kind == page_read::ReadKind::Act && !app.config.ai_control => {
+                        page_read::write_reply(
+                            &token,
+                            &page_read::error_json(
+                                "The user allowed AI to read this app but not to act in it. They can choose \"Read and act\" in the PWA Runtime manager: the app's menu > \"AI access\".",
+                            ),
+                        )
+                    }
                     Some(app) => match &app.webview {
                         None => page_read::write_reply(
                             &token,
@@ -993,12 +1014,16 @@ fn serve(
                             ),
                         ),
                         Some(webview) => {
-                            info!("[{app_id}] AI read the {}", kind.as_str());
+                            if kind == page_read::ReadKind::Act {
+                                info!("[{app_id}] AI acted in the page");
+                            } else {
+                                info!("[{app_id}] AI read the {}", kind.as_str());
+                            }
                             let reply_token = token.clone();
                             let script = match kind {
                                 page_read::ReadKind::Page => Some(page_read::SCRIPT),
                                 page_read::ReadKind::Console => Some(page_read::CONSOLE_READ),
-                                page_read::ReadKind::Screenshot => None,
+                                page_read::ReadKind::Screenshot | page_read::ReadKind::Act => None,
                             };
                             let started = match script {
                                 Some(script) => webview
@@ -1006,12 +1031,19 @@ fn serve(
                                         page_read::write_reply(&reply_token, &json)
                                     })
                                     .map_err(anyhow::Error::from),
+                                None if kind == page_read::ReadKind::Act => page_act::request_path(&token)
+                                    .and_then(|path| {
+                                        let request = std::fs::read_to_string(&path);
+                                        let _ = std::fs::remove_file(&path);
+                                        Ok(serde_json::from_str(&request?)?)
+                                    })
+                                    .and_then(|request| page_act::run(webview, &token, request)),
                                 None => page_read::capture(webview, &token),
                             };
                             if let Err(e) = started {
                                 page_read::write_reply(
                                     &token,
-                                    &page_read::error_json(&format!("could not read the app: {e:#}")),
+                                    &page_read::error_json(&format!("{e:#}")),
                                 );
                             }
                         }

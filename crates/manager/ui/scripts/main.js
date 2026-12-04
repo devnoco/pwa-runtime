@@ -20,7 +20,7 @@ import { dataLocationForm, dataMoveConfirm } from "./components/data-location.js
 import { updateConfirm } from "./components/update-confirm.js";
 import { cleanupOptions } from "./components/cleanup-options.js";
 import { closeAllConfirm } from "./components/close-all.js";
-import { aiReadConfirm } from "./components/ai-read.js";
+import { aiAccessConfirm, aiAccessForm } from "./components/ai-access.js";
 import { isOpen } from "./app-state.js";
 
 const REFRESH_MS = 2000;
@@ -137,20 +137,25 @@ function manage(app) {
       }),
     );
 
-  const setAiRead = (allow) => (button) =>
+  const setAiAccess = (level) => (button) =>
     withBusy(button, async () => {
-      const reply = await request("setAiRead", { appId: app.id, allow });
+      const reply = await request("setAiAccess", { appId: app.id, level });
       if (reply.ok) sheet.close();
-      toast(reply.ok ? t(allow ? "toast.aiReadOn" : "toast.aiReadOff", { name: app.name }) : errorText(reply));
+      toast(reply.ok ? t(`toast.aiAccess.${level}`, { name: app.name }) : errorText(reply));
       refresh();
     });
 
-  // Allowing asks first, because the page may show private things; stopping needs no question.
-  const aiRead = (event) =>
-    app.aiRead
-      ? setAiRead(false)(event.currentTarget)
-      : sheet.show(aiReadConfirm(app, { onCancel: sheet.close, onConfirm: setAiRead(true) }));
-
+  // Turning AI access down needs no question; turning it up says what the assistant will see or do.
+  const aiAccess = () =>
+    sheet.show(
+      aiAccessForm(app, {
+        onCancel: showActions,
+        onPick: (level, button) =>
+          level === "off"
+            ? setAiAccess(level)(button)
+            : sheet.show(aiAccessConfirm(app, level, { onBack: aiAccess, onConfirm: setAiAccess(level) })),
+      }),
+    );
   const nameIcon = () =>
     sheet.show(
       nameIconMenu(app, {
@@ -172,7 +177,7 @@ function manage(app) {
         onUpdate: confirmUpdate,
         onNameIcon: nameIcon,
         onSleepAfter: sleepAfter,
-        onAiRead: aiRead,
+        onAiAccess: aiAccess,
         onDelete: confirmDelete,
       }, { sizesReady: latest.sizesReady, memoryBytes: latest.memory?.apps[app.id] }),
     );

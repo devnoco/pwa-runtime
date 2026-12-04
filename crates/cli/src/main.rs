@@ -364,6 +364,7 @@ fn run(command: Command) -> Result<()> {
                 icon_path: None,
                 profile: None,
                 ai_read: false,
+                ai_control: false,
             })
         }
         Command::Install {

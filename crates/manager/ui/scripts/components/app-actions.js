@@ -3,6 +3,7 @@ import { h } from "../dom.js";
 import { formatBytes, hostOf } from "../format.js";
 import { isOpen } from "../app-state.js";
 import { appIcon } from "./app-icon.js";
+import { aiLevel } from "./ai-access.js";
 
 function menuItem(label, onClick, { detail, danger } = {}) {
   return h(
@@ -24,7 +25,7 @@ function usageLine(app, { sizesReady, memoryBytes }) {
 export function appActions(
   app,
   icon,
-  { onOpen, onUpdate, onNameIcon, onSleepAfter, onAiRead, onDelete },
+  { onOpen, onUpdate, onNameIcon, onSleepAfter, onAiAccess, onDelete },
   { sizesReady = true, memoryBytes } = {},
 ) {
   return h(
@@ -48,7 +49,7 @@ export function appActions(
       app.update ? menuItem(t("actions.update"), onUpdate, { detail: t("actions.updateDetail", app.update) }) : null,
       menuItem(t("actions.nameIcon"), onNameIcon, { detail: "›" }),
       menuItem(t("actions.sleepAfter"), onSleepAfter, { detail: t("sleep.summary", { secs: app.hibernateAfterSecs }) }),
-      menuItem(t("actions.aiRead"), onAiRead, { detail: app.aiRead ? t("aiRead.on") : t("aiRead.off") }),
+      menuItem(t("actions.aiAccess"), onAiAccess, { detail: t(`aiAccess.${aiLevel(app)}`) }),
       menuItem(t("actions.delete"), onDelete, { danger: true }),
     ),
     h(

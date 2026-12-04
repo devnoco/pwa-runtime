@@ -27,8 +27,8 @@ pub trait HubActions {
     fn sleep_idle(&self);
     /// Tells the hub an app's new hibernate delay (0: never), so an open window uses it at once.
     fn set_hibernate_after(&self, app_id: &str, secs: u64);
-    /// Lets AI assistants read an open app's page, or stops them, right away.
-    fn set_ai_read(&self, app_id: &str, allow: bool);
+    /// Changes what AI assistants may do with an open app (read its page, act in it), right away.
+    fn set_ai_access(&self, app_id: &str, read: bool, control: bool);
     /// Memory each open app's own processes use, and what the shared engine and the hub use, in bytes.
     /// `None` until the hub has answered once; each call also asks it for a fresh answer.
     fn memory(&self) -> Option<Memory>;
@@ -57,8 +57,8 @@ impl HubActions for pwa_runtime_core::HubControl {
         pwa_runtime_core::HubControl::set_hibernate_after(self, app_id, after);
     }
 
-    fn set_ai_read(&self, app_id: &str, allow: bool) {
-        pwa_runtime_core::HubControl::set_ai_read(self, app_id, allow);
+    fn set_ai_access(&self, app_id: &str, read: bool, control: bool) {
+        pwa_runtime_core::HubControl::set_ai_access(self, app_id, read, control);
     }
 
     fn memory(&self) -> Option<Memory> {
@@ -188,11 +188,16 @@ impl Commands {
                 rename(&id, NameChoice::Text(name))
             }
             "resetName" => rename(&installed_app(request)?, NameChoice::Site),
-            "setAiRead" => {
+            "setAiAccess" => {
                 let id = installed_app(request)?;
-                let allow = flag(request, "allow");
-                installer::set_ai_read(&id, allow)?;
-                hub.set_ai_read(&id, allow);
+                let (read, control) = match request.get("level").and_then(Value::as_str) {
+                    Some("off") => (false, false),
+                    Some("read") => (true, false),
+                    Some("control") => (true, true),
+                    _ => bail!("level must be off, read or control"),
+                };
+                installer::set_ai_access(&id, read, control)?;
+                hub.set_ai_access(&id, read, control);
                 Ok(json!({}))
             }
             "setSleepAfter" => {
@@ -394,10 +399,10 @@ mod tests {
                 .borrow_mut()
                 .push(format!("sleep-after {app_id} {secs}"));
         }
-        fn set_ai_read(&self, app_id: &str, allow: bool) {
+        fn set_ai_access(&self, app_id: &str, read: bool, control: bool) {
             self.calls
                 .borrow_mut()
-                .push(format!("ai-read {app_id} {allow}"));
+                .push(format!("ai-access {app_id} {read} {control}"));
         }
         fn memory(&self) -> Option<Memory> {
             None

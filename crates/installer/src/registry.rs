@@ -30,6 +30,10 @@ pub struct AppRecord {
     /// The user lets AI assistants read this app's page through `pwa-runtime mcp` (off by default).
     #[serde(default)]
     pub ai_read: bool,
+    /// The user also lets AI assistants act in this app: click, type, navigate, run scripts (off by
+    /// default; implies `ai_read`).
+    #[serde(default)]
+    pub ai_control: bool,
 }
 
 /// Runtime data root: `%LOCALAPPDATA%\pwa-runtime`

@@ -50,7 +50,7 @@ const FILES: &[(&str, &[u8])] = &[
     asset!("scripts/components/sleep-after.js"),
     asset!("scripts/components/data-location.js"),
     asset!("scripts/components/close-all.js"),
-    asset!("scripts/components/ai-read.js"),
+    asset!("scripts/components/ai-access.js"),
     asset!("scripts/components/update-confirm.js"),
     asset!("scripts/components/runtime-notice.js"),
     asset!("scripts/components/checkbox.js"),

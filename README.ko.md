@@ -116,7 +116,7 @@ pwa-runtime self-update           # 확인 후 받아서 설치
   { "mcpServers": { "pwa-runtime": { "command": "C:\\Users\\<사용자>\\AppData\\Local\\pwa-runtime\\bin\\pwa-runtime.exe", "args": ["mcp"] } } }
   ```
 
-도구: `list_apps`, `get_memory`, `get_storage`, `open_app`, `sleep_idle_apps`, `close_all_apps`, `install_app`, 그리고 열린 앱을 읽는 세 가지: `read_page`(주소, 제목, 글자), `read_console`(최근 콘솔 메시지와 오류), `screenshot_app`(창 캡처 PNG). 페이지에 로그인한 내용이 보일 수 있어서, 관리 창에서 허용한 앱(앱 메뉴 > "AI 화면 읽기")만 읽는다.
+도구: `list_apps`, `get_memory`, `get_storage`, `open_app`, `sleep_idle_apps`, `close_all_apps`, `install_app`, 그리고 열린 앱을 읽는 세 가지: `read_page`(주소, 제목, 글자), `read_console`(최근 콘솔 메시지와 오류), `screenshot_app`(창 캡처 PNG). 페이지에 로그인한 내용이 보일 수 있어서, 관리 창에서 허용한 앱(앱 메뉴 > "AI 사용")만 읽는다. 여기서 앱을 "읽기와 조작"으로 두면 도우미가 앱을 쓸 수도 있다: `click`(버튼이나 링크의 글자, CSS 선택자, 캡처 좌표로), `type_text`, `press_key`, `scroll`, `navigate`, `run_script`. 클릭과 키는 실제 입력으로 들어가고, 조작하는 동안 앱 위쪽에 표시가 뜬다. 내 계정으로 행동하니 필요할 때만 켜 둔다.
 ## 보안
 
 앱은 신뢰할 수 없는 웹 콘텐츠를 실행하므로 런타임이 페이지가 할 수 있는 일을 제한한다. 시작 URL은 https만(평문 http는 `localhost`만), 최상위 탐색은 http(s)만, 새 창을 여는 링크는 기본 브라우저로(로그인 창처럼 페이지가 크기를 정해 연 팝업만 앱에 남는다), manifest와 아이콘은 https로만 받는다. 브라우저 확장은 URL 설치 요청만 보낼 수 있고, 호스트가 페이지와 manifest를 직접 다시 받아 Windows 확인 창에서 승인을 받은 뒤에만 설치한다.

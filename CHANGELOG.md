@@ -10,6 +10,14 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Added
+
+- AI assistants can act in apps you set to "Read and act": the MCP server gains `click` (by a button's or link's text, a CSS selector, or screenshot coordinates), `type_text`, `press_key`, `scroll`, `navigate` and `run_script`. Clicks and keys arrive as real input through the WebView's DevTools protocol, a banner at the top of the app says an assistant is acting, and each action is logged.
+
+### Changed
+
+- The app menu's "AI page reading" is now "AI access" with three levels: Off, Read only, and Read and act. Choosing a higher level says what assistants will see or be able to do first.
+
 ## [0.5.2] - 2026-12-05
 
 ### Added

@@ -30,6 +30,8 @@ pub enum ReadKind {
     Console,
     /// A PNG of what the window shows, written next to the reply.
     Screenshot,
+    /// An action (click, type, navigate, ...) described in `<token>.req.json` (see `page_act`).
+    Act,
 }
 
 impl ReadKind {
@@ -38,6 +40,7 @@ impl ReadKind {
             Self::Page => "page",
             Self::Console => "console",
             Self::Screenshot => "screenshot",
+            Self::Act => "act",
         }
     }
 
@@ -46,6 +49,7 @@ impl ReadKind {
             "page" => Some(Self::Page),
             "console" => Some(Self::Console),
             "screenshot" => Some(Self::Screenshot),
+            "act" => Some(Self::Act),
             _ => None,
         }
     }
