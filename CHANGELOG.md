@@ -10,6 +10,14 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+### Added
+
+- Three more MCP tools for apps you allow AI to read: `read_network` lists the page's recent requests (fetch and XHR with method, status and time, plus scripts, images and other resources; secret-looking query values masked), `list_elements` lists the visible buttons, links and fields with click coordinates, and `wait_for` waits until some text or element appears or goes away.
+
+### Fixed
+
+- MCP reads and actions sent the moment an app opens no longer fail with a bare Windows error (0x80070057) while the page is still being created; they try again a second later. `open_app` says the page may still be loading.
+
 ## [0.5.5] - 2026-12-05
 
 ### Changed

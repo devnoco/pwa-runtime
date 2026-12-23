@@ -409,3 +409,62 @@ pub(crate) fn run(webview: &wry::WebView, token: &str, request: Value) -> Result
     evaluate(&banner_core, BANNER, Box::new(move |_| then_act()));
     Ok(())
 }
+
+/// Waits until `text` shows in the page (or an element matches `selector`), or with `gone`, until it
+/// no longer does; gives up after `timeout_ms` (default 10 s, at most 30 s). Read-only: no banner,
+/// no input, so it needs only read access.
+pub(crate) fn wait(webview: &wry::WebView, token: &str, request: Value) -> Result<()> {
+    // SAFETY: reads the WebView behind the live controller on the UI thread.
+    let core = unsafe { webview.controller().CoreWebView2()? };
+    let text = request
+        .get("text")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let selector = request
+        .get("selector")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    if text.is_none() && selector.is_none() {
+        bail!("wait_for needs `text` or `selector`");
+    }
+    let gone = request
+        .get("gone")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let timeout = request
+        .get("timeout_ms")
+        .and_then(Value::as_u64)
+        .unwrap_or(10_000)
+        .clamp(100, 30_000);
+    let script = format!(
+        r#"new Promise((resolve) => {{
+  const text = {text}, selector = {selector}, gone = {gone}, timeout = {timeout};
+  const started = performance.now();
+  const present = () => selector
+    ? !!document.querySelector(selector)
+    : (document.body ? document.body.innerText : "").includes(text);
+  const tick = () => {{
+    const ms = Math.round(performance.now() - started);
+    if (present() !== gone) return resolve({{ met: true, ms }});
+    if (ms >= timeout) return resolve({{ met: false, ms }});
+    setTimeout(tick, 150);
+  }};
+  tick();
+}})"#,
+        text = serde_json::to_string(&text).unwrap_or_else(|_| "null".into()),
+        selector = serde_json::to_string(&selector).unwrap_or_else(|_| "null".into()),
+    );
+    let reply_token = token.to_string();
+    evaluate(
+        &core,
+        &script,
+        Box::new(move |outcome| {
+            let json = match outcome {
+                Ok(value) => json!({ "done": true, "result": value }).to_string(),
+                Err(e) => page_read::error_json(&format!("{e:#}")),
+            };
+            page_read::write_reply(&reply_token, &json);
+        }),
+    );
+    Ok(())
+}

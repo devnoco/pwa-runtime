@@ -262,6 +262,7 @@ impl AppWindow {
             .with_initialization_script(theme_color::SCRIPT)
             .with_initialization_script(activity::SCRIPT)
             .with_initialization_script(page_read::CONSOLE_CAPTURE)
+            .with_initialization_script(page_read::NETWORK_CAPTURE)
             .with_initialization_script(history_keys::script(self.config.start_url.as_str()))
             .with_ipc_handler(move |request| {
                 // Only short messages from the app's own origin are handled: theme-color and capture state.
@@ -1023,7 +1024,19 @@ fn serve(
                             let script = match kind {
                                 page_read::ReadKind::Page => Some(page_read::SCRIPT),
                                 page_read::ReadKind::Console => Some(page_read::CONSOLE_READ),
-                                page_read::ReadKind::Screenshot | page_read::ReadKind::Act => None,
+                                page_read::ReadKind::Network => Some(page_read::NETWORK_READ),
+                                page_read::ReadKind::Elements => Some(page_read::ELEMENTS),
+                                page_read::ReadKind::Screenshot
+                                | page_read::ReadKind::Act
+                                | page_read::ReadKind::Wait => None,
+                            };
+                            // Actions and waits carry a request file beside the token.
+                            let request = || {
+                                page_act::request_path(&token).and_then(|path| {
+                                    let request = std::fs::read_to_string(&path);
+                                    let _ = std::fs::remove_file(&path);
+                                    Ok(serde_json::from_str(&request?)?)
+                                })
                             };
                             let started = match script {
                                 Some(script) => webview
@@ -1031,13 +1044,12 @@ fn serve(
                                         page_read::write_reply(&reply_token, &json)
                                     })
                                     .map_err(anyhow::Error::from),
-                                None if kind == page_read::ReadKind::Act => page_act::request_path(&token)
-                                    .and_then(|path| {
-                                        let request = std::fs::read_to_string(&path);
-                                        let _ = std::fs::remove_file(&path);
-                                        Ok(serde_json::from_str(&request?)?)
-                                    })
-                                    .and_then(|request| page_act::run(webview, &token, request)),
+                                None if kind == page_read::ReadKind::Act => {
+                                    request().and_then(|r| page_act::run(webview, &token, r))
+                                }
+                                None if kind == page_read::ReadKind::Wait => {
+                                    request().and_then(|r| page_act::wait(webview, &token, r))
+                                }
                                 None => page_read::capture(webview, &token),
                             };
                             if let Err(e) = started {

@@ -32,6 +32,12 @@ pub enum ReadKind {
     Screenshot,
     /// An action (click, type, navigate, ...) described in `<token>.req.json` (see `page_act`).
     Act,
+    /// Recent network requests (`NETWORK_READ`).
+    Network,
+    /// Visible buttons, links and fields with click coordinates (`ELEMENTS`).
+    Elements,
+    /// Waits for text or an element described in `<token>.req.json` (see `page_act::wait`).
+    Wait,
 }
 
 impl ReadKind {
@@ -41,6 +47,9 @@ impl ReadKind {
             Self::Console => "console",
             Self::Screenshot => "screenshot",
             Self::Act => "act",
+            Self::Network => "network",
+            Self::Elements => "elements",
+            Self::Wait => "wait",
         }
     }
 
@@ -50,6 +59,9 @@ impl ReadKind {
             "console" => Some(Self::Console),
             "screenshot" => Some(Self::Screenshot),
             "act" => Some(Self::Act),
+            "network" => Some(Self::Network),
+            "elements" => Some(Self::Elements),
+            "wait" => Some(Self::Wait),
             _ => None,
         }
     }
@@ -98,6 +110,109 @@ pub(crate) const CONSOLE_READ: &str = r#"(() => ({
   messages: (window.__pwaRuntimeConsole || []).slice(),
 }))()"#;
 
+/// Runs in every app page from its start and keeps its last network requests in the page: fetch and
+/// XMLHttpRequest calls with method, status and time, and other resources (scripts, images, ...) from
+/// resource timing. Query values whose names look secret (token, key, code, ...) are masked. Like the
+/// console recorder, nothing leaves the page unless the user allowed reading.
+pub(crate) const NETWORK_CAPTURE: &str = r#"(() => {
+  const KEY = "__pwaRuntimeNetwork";
+  if (window[KEY]) return;
+  const buffer = [];
+  const MAX = 300;
+  const SECRET = /token|key|secret|code|pass|auth|sig|session|jwt/i;
+  const clean = (u) => {
+    try {
+      const x = new URL(u, location.href);
+      for (const k of [...x.searchParams.keys()]) if (SECRET.test(k)) x.searchParams.set(k, "…");
+      x.hash = "";
+      return x.href.length > 400 ? x.href.slice(0, 400) + "…" : x.href;
+    } catch { return String(u).slice(0, 400); }
+  };
+  const now = () => new Date().toISOString();
+  const push = (entry) => {
+    buffer.push(entry);
+    if (buffer.length > MAX) {
+      // Failures matter most when debugging; drop the oldest successful request first.
+      const i = buffer.findIndex((e) => !e.failed && !(e.status >= 400));
+      buffer.splice(i === -1 ? 0 : i, 1);
+    }
+  };
+  const originalFetch = window.fetch;
+  if (originalFetch) {
+    window.fetch = function (input, init) {
+      const method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
+      const url = clean(typeof input === "string" ? input : (input && input.url) || String(input));
+      const t0 = performance.now();
+      return originalFetch.apply(this, arguments).then(
+        (r) => { push({ time: now(), kind: "fetch", method, url, status: r.status, ms: Math.round(performance.now() - t0) }); return r; },
+        (e) => { push({ time: now(), kind: "fetch", method, url, failed: String((e && e.message) || e), ms: Math.round(performance.now() - t0) }); throw e; },
+      );
+    };
+  }
+  const open = XMLHttpRequest.prototype.open;
+  const send = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open = function (method, url) {
+    this.__pwaRuntimeRequest = { method: String(method).toUpperCase(), url: clean(url) };
+    return open.apply(this, arguments);
+  };
+  XMLHttpRequest.prototype.send = function () {
+    const info = this.__pwaRuntimeRequest;
+    if (info) {
+      const t0 = performance.now();
+      this.addEventListener("loadend", () => push({
+        time: now(), kind: "xhr", method: info.method, url: info.url, status: this.status,
+        ms: Math.round(performance.now() - t0), failed: this.status === 0 ? "network error or aborted" : undefined,
+      }));
+    }
+    return send.apply(this, arguments);
+  };
+  try {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        if (e.initiatorType === "fetch" || e.initiatorType === "xmlhttprequest") continue;
+        push({ time: now(), kind: e.initiatorType, url: clean(e.name), status: e.responseStatus || undefined,
+          ms: Math.round(e.duration), bytes: e.transferSize || undefined });
+      }
+    }).observe({ type: "resource", buffered: true });
+  } catch {}
+  Object.defineProperty(window, KEY, { value: buffer });
+})();"#;
+
+/// Returns what `NETWORK_CAPTURE` kept, oldest first.
+pub(crate) const NETWORK_READ: &str = r#"(() => ({
+  url: location.origin + location.pathname,
+  recording: Array.isArray(window.__pwaRuntimeNetwork),
+  requests: (window.__pwaRuntimeNetwork || []).slice(),
+}))()"#;
+
+/// The buttons, links and fields a person can see now, with their centers in screenshot pixels
+/// (device pixels), ready for `click`.
+pub(crate) const ELEMENTS: &str = r#"(() => {
+  const dpr = devicePixelRatio;
+  const selector = "a[href], button, input:not([type=hidden]), textarea, select, summary, label[for], " +
+    "[role=button], [role=link], [role=tab], [role=menuitem], [role=checkbox], [role=switch], [role=option], " +
+    "[contenteditable=true], [onclick]";
+  const elements = [];
+  for (const el of document.querySelectorAll(selector)) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) continue;
+    const s = getComputedStyle(el);
+    if (s.visibility === "hidden" || s.display === "none" || s.opacity === "0") continue;
+    const text = (el.getAttribute("aria-label") || el.innerText || el.value || el.placeholder || el.title || el.alt || "")
+      .trim().replace(/\s+/g, " ").slice(0, 80);
+    elements.push({
+      tag: el.tagName.toLowerCase(),
+      role: el.getAttribute("role") || undefined,
+      type: el.tagName === "INPUT" ? el.type : undefined,
+      text,
+      disabled: el.disabled || el.getAttribute("aria-disabled") === "true" || undefined,
+      x: Math.round((r.left + r.width / 2) * dpr),
+      y: Math.round((r.top + r.height / 2) * dpr),
+    });
+    if (elements.length >= 150) break;
+  }
+  return { url: location.origin + location.pathname, scale: dpr, elements };
+})()"#;
 /// Where a screenshot for `token` goes.
 pub fn screenshot_path(token: &str) -> Result<PathBuf> {
     if !is_valid_token(token) {
