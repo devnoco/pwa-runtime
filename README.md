@@ -15,6 +15,8 @@ Install any website or Progressive Web App (PWA) as an app of its own: a Start m
 
 Measured on one laptop with the same sites in each, from empty profiles. Method, opening times and limits: [Benchmarks](docs/benchmarks/README.md).
 
+It pays off most when something else needs the memory, like a local AI model, an Android build or emulator, or a big compile: keep your web apps open, minimize them, and they make room.
+
 ## Get started
 
 1. Download `pwa-runtime-<version>-win-x64.zip` from the [latest release](https://github.com/devnoco/pwa-runtime/releases/latest) and extract it.

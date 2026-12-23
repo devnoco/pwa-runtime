@@ -15,6 +15,8 @@
 
 노트북 한 대에서 같은 사이트를 빈 프로필로 열어 잰 값이다. 측정 방법, 여는 시간, 한계는 [벤치마크](docs/benchmarks/README.ko.md)에 있다.
 
+로컬 AI 모델, Android 빌드나 에뮬레이터, 큰 컴파일처럼 다른 작업에 메모리가 많이 필요할 때 특히 쓸모 있다. 웹 앱을 켜 둔 채 최소화만 해 두면 자리를 비켜 준다.
+
 ## 시작하기
 
 1. [최신 릴리스](https://github.com/devnoco/pwa-runtime/releases/latest)에서 `pwa-runtime-<버전>-win-x64.zip`을 받아 압축을 푼다.
