@@ -10,6 +10,8 @@ Add one line per user-visible change under a heading: Added, Changed, Deprecated
 Write it for users ("Apps can now ..."), not as a commit message. See CONTRIBUTING.md.
 -->
 
+## [0.5.6] - 2026-12-23
+
 ### Added
 
 - Three more MCP tools for apps you allow AI to read: `read_network` lists the page's recent requests (fetch and XHR with method, status and time, plus scripts, images and other resources; secret-looking query values masked), `list_elements` lists the visible buttons, links and fields with click coordinates, and `wait_for` waits until some text or element appears or goes away.
@@ -201,7 +203,8 @@ First public release.
 - Releases are verified with an ed25519 signature before self-update installs them.
 - URLs in logs and error messages never include query strings, which can carry tokens.
 
-[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.5.5...HEAD
+[Unreleased]: https://github.com/devnoco/pwa-runtime/compare/v0.5.6...HEAD
+[0.5.6]: https://github.com/devnoco/pwa-runtime/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/devnoco/pwa-runtime/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/devnoco/pwa-runtime/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/devnoco/pwa-runtime/compare/v0.5.2...v0.5.3
